@@ -30,25 +30,37 @@ homework-review/
 │   └── layout-rules.md      # pagination, fill targets, QA loop
 ├── assets/
 │   ├── template.html        # full CSS + page skeleton + subject add-ons
-│   └── fonts/               # created by setup_env.py (downloaded once, never OS-installed)
+│   └── fonts/               # Noto Sans SC 400/700/900 TTFs (committed; re-downloaded by setup_env.py if stripped)
 ├── tests/
 │   └── selftest.py          # one-command install verification (any platform)
 └── scripts/                 # all cross-platform (Windows: python/py; mac/linux: python3)
-    ├── setup_env.py         # fonts download + dependency/browser checks + per-OS hints
-    ├── convert_images.py    # HEIC→JPG (Pillow+pillow-heif, ImageMagick fallback)
-    ├── make_pdf.py          # ONE command: embed fonts → render → QA
-    ├── render_pdf.js        # Playwright renderer (primary)
-    ├── render_browser.py    # system Chrome/Edge/Chromium renderer (fallback)
-    └── check_pdf.py         # PDF QA gate (fill / blank / text / font-embedding)
+    ├── setup_env.py         # fonts + dependency/browser checks + per-OS hints
+    ├── convert_images.py    # HEIC/JPG/PNG → normalized JPG (EXIF-aware, collision-safe)
+    ├── crop_image.py        # full-resolution region cropper for Pass 3 inspection
+    ├── make_pdf.py          # ONE command: embed fonts (temp copy) → render → QA
+    ├── render_pdf.js        # Playwright renderer (incl. @playwright/mcp & /opt/playwright)
+    ├── render_browser.py    # system Chrome/Edge/Chromium & headless-shell fallback
+    └── check_pdf.py         # PDF QA gate (pymupdf or pypdf+pdftoppm fallback)
 ```
 
-## Install — three platforms, three harnesses
+## Install — OpenCode, Antigravity (agy), ZCode/Claude Code, CherryStudio
 
-### ZCode / Claude Code / any harness with skill discovery
+### OpenCode + Antigravity (Paseo Docker)
+
+Mount once from this repository without duplicating the 31 MB fonts:
+
+1. Symlink into OpenCode's skills dir:
+   `ln -s /workspace/personal-skills/homework-review /workspace/opencode-config/skills/homework-review`
+2. Add `homework-review` to `SHARED_SKILLS` in `agy-config/install.sh` and re-run `./install.sh`
+   (links into `~/.gemini/config/skills/` — do not also copy to `~/.agents/skills/` if using that script, or `agy` will discover two copies).
+3. In Paseo Docker, ensure `pillow-heif` and `pymupdf` are installed in the image (`uv pip install --system --break-system-packages pillow-heif pymupdf`). Playwright and `chrome-headless-shell` from `playwright-mcp` (`/opt/playwright`) and `pypdf` + `pdftoppm` QA fallback are auto-detected out of the box.
+4. Set `HR_ARCHIVE_DIR` if you want PDFs archived under a workspace-shared path (e.g. `/workspace/homework-archive`) instead of `~/homework-review`. If sending photos via Telegram, upload them **as files** (uncompressed original resolution).
+
+### ZCode / Claude Code / generic harnesses
 
 | Platform | Install |
 |---|---|
-| All | Unzip into `~/.agents/skills/` (user scope, all projects) or `<project>/.zcode/skills/` (project override). ZCode and Claude Code discover both. |
+| All | Copy or symlink into `~/.agents/skills/homework-review/` (or project `.zcode/skills/`). |
 
 On Windows, `tar -xf homework-review.zip -C "%USERPROFILE%\.agents\skills\"`
 (Windows 10 1803+ ships `tar`, which reads zip) or use Explorer.
@@ -77,10 +89,11 @@ Common core (all platforms): **Python 3.9+** and `pip install pillow pillow-heif
 | Renderer | **nothing** — Edge ships with Windows 10/11 | browser usually present; else `brew install --cask google-chrome` | `sudo apt install chromium-browser` |
 | Optional Node path | `winget install OpenJS.NodeJS` then `npm i -g playwright && npx playwright install chromium` | same via brew-installed node | same |
 
-Fonts: none installed at OS level. `setup_env.py` downloads Noto Sans SC
-(400/700/900, ~31 MB, once, network needed) into `assets/fonts/`, and `make_pdf.py`
-embeds them into each PDF build as base64 `@font-face` — the verified workaround
-for Chromium's `file://` font CORS block, and it makes output identical on every OS.
+Fonts: none installed at OS level. Static Noto Sans SC (400/700/900, ~31 MB) TTFs
+are bundled in `assets/fonts/` (and re-downloaded once by `setup_env.py` if omitted
+in a slim copy), and `make_pdf.py` embeds them into each PDF build as base64
+`@font-face` — the verified workaround for Chromium's `file://` font CORS block,
+making output identical on every OS.
 
 Self-test after install (Windows: `python`/`py`; macOS/Linux: `python3`):
 
@@ -89,10 +102,11 @@ python3 scripts/setup_env.py       # first use: fonts + deps + browser check
 python3 tests/selftest.py          # verify: deps, fonts, renderer, full build + QA gate
 ```
 
-## Memory file (knowledge points across sessions)
+## Memory & archive
 
-- Location: `~/.homework-review/memory.md` (override with the `HR_MEMORY`
-  environment variable). Survives skill upgrades; back it up by copying that one file.
+- Location: `~/.homework-review/memory.md` (override with `HR_MEMORY`; for
+  multiple children use `~/.homework-review/<child>/memory.md`). Survives
+  skill upgrades; back it up by copying that file.
 - After every booklet: session log entry + mastery table update
   (knowledge point / status new→improving→mastered / miss count / error pattern).
 - **Privacy of content**: memory accumulates silently. Booklets are built from the
@@ -101,8 +115,8 @@ python3 tests/selftest.py          # verify: deps, fonts, renderer, full build +
 
 ## Archive (delivered booklets)
 
-Every generated PDF (with its editable HTML source) is archived by the skill into
-`~/homework-review/YYYY-MM-DD-<subject>/` (e.g. `~/homework-review/2026-09-05-math/`).
+Every generated PDF (with its editable HTML source) is archived into
+`$HR_ARCHIVE_DIR/YYYY-MM-DD-<subject>/` (default `~/homework-review/YYYY-MM-DD-<subject>/`).
 Together with the memory file this forms the child's complete learning record.
 
 ## Key hard-won behaviors encoded in this skill
@@ -123,16 +137,15 @@ Together with the memory file this forms the child's complete learning record.
    area models, comparison bars) are redrawn as inline SVG in their Fix and in
    fresh-number practice analogs; drawn counts are Python-verified like arithmetic
    (`references/figures.md`).
-8. **Local-first image ingestion + vision fallback** — non-JPG/PNG photos (HEIC…)
-   convert to JPG locally before any analysis (`heif-convert` quick path, bundled
-   Pillow converter as the always-run normalizer; `work/` is the only set later
-   phases touch). When the session model cannot view images, the two transcription
-   passes and the visual QA gate delegate to image-capable subagents with the
-   anti-hallucination templates embedded in each dispatch (field-tested
-   2026-10-01).
+8. **Local-first image ingestion + subagent inspection** — non-JPG/PNG photos (HEIC…)
+   convert to JPG locally via the bundled Pillow+pillow-heif normalizer (optional
+   `heif-convert` fallback) into a temp session `work/` folder outside git repos.
+   When delegating Pass 2 or visual QA to a subagent, pass absolute paths to the
+   normalized/cropped JPGs with the anti-hallucination templates embedded.
 
 ## License notes
 
 - Skill code/docs: use freely (MIT-style).
-- Noto Sans SC fonts: SIL Open Font License 1.1 — downloaded at setup time from
-  Google Fonts, not bundled in this package.
+- Noto Sans SC fonts: SIL Open Font License 1.1 — static 400/700/900 TTFs are
+  bundled in `assets/fonts/` for offline use (re-downloaded on demand from Google
+  Fonts by `setup_env.py` if omitted in a slim distribution).

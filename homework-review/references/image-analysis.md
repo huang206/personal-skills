@@ -63,22 +63,17 @@ Key interrogation questions to resolve per item:
 
 ## Pass 3 — full-resolution crops (when pass 1 and pass 2 disagree, or marks are fuzzy)
 
-Downscaled 1500px pages make digits ambiguous. Crop the suspect band from the
-ORIGINAL image (usually 3024×4032) and analyze the crop. Use Pillow — ImageMagick
-`convert` also works ONLY if the system libheif carries the HEVC decoder plugin,
-which is exactly what was missing in the field (2026-10-01):
+Downscaled pages make digits ambiguous. Crop the suspect band from the ORIGINAL image
+(usually 3024×4032) using `scripts/crop_image.py` (handles EXIF orientation and HEIC
+when `pillow-heif` is installed; replace `<skill-dir>` with the literal path to this skill):
 
 ```bash
-python3 - <<'EOF'
-from PIL import Image
-import pillow_heif; pillow_heif.register_heif_opener()   # no-op for JPG sources
-im = Image.open("ORIGINAL.HEIC").convert("RGB")          # or the original JPG
-W, H = im.size
-c = im.crop((0, int(0.20 * H), W, int(0.40 * H)))        # example band: 20–40% of height
-c.thumbnail((1700, 1700))                                # long edge ≤ 1700px
-c.save("crop.jpg", quality=92)
-EOF
+python3 <skill-dir>/scripts/crop_image.py ORIGINAL.HEIC crop.jpg --top 0.20 --bottom 0.40
 ```
+
+Add `--left` / `--right` (normalized `0.0..1.0`) when isolating a single column or figure.
+If photos arrived via chat (e.g., Telegram compressed album photos ~1280 px), ask the user
+to resend as original files before trusting Pass 3 on tiny digits or dense arrays.
 
 Crop guidance: take the question number plus ~4 lines of context. Don't crop so
 tight that the teacher's mark is clipped — the mark is part of the evidence.

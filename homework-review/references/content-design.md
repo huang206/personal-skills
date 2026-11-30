@@ -16,6 +16,9 @@ Chinese page for the parent. Every design decision below follows from that.
   chants: "Keep… Look… Change!", "the open mouth eats the bigger number".
 - Close every section with forward motion: "Fix these five, and the next test is
   yours!" / "You've got this!"
+- **No color emoji:** Keep generated HTML/PDFs free of color emoji; use plain-text
+  symbols (`★`, `✔`, `✗`) and CSS badges instead (preserves text metrics and matches
+  global agent rules).
 
 ## Error grouping → booklet spine
 

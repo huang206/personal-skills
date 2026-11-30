@@ -15,8 +15,9 @@ plus a persistent learning-profile memory file that accumulates knowledge points
 and weak areas across sessions (records only — never changes booklet content
 unless explicitly asked).
 
-- Platform support: Windows / macOS / Ubuntu (Python core; Node+playwright or any
-  Chromium browser incl. system Edge for rendering)
+- Platform support: Windows / macOS / Ubuntu / Paseo Docker (Python core; Node+playwright
+  or Chromium/Edge/headless-shell for rendering; works with `opencode`, `agy`, ZCode,
+  Claude Code)
 - Docs: see `homework-review/README.md`
 
 **Install (use from harnesses):** copy or sync into the cross-tool skill
@@ -31,9 +32,10 @@ rsync -av --delete --exclude '.git' ~/work/personal-skills/homework-review/ ~/.a
 committed for offline use. A slim clone without them still works —
 `python3 scripts/setup_env.py` re-downloads them once.
 
-**Learning-profile memory** lives OUTSIDE this repo at
-`~/.homework-review/memory.md` (survives skill reinstalls; override with
-`$HR_MEMORY`). Back it up separately if desired.
+**Learning-profile memory & archive** live OUTSIDE this repo at
+`~/.homework-review/memory.md` (override with `$HR_MEMORY`; multi-child:
+`~/.homework-review/<child>/memory.md`) and `~/homework-review/` (override with
+`$HR_ARCHIVE_DIR`). Back them up separately if desired.
 
 ### tech-writing
 

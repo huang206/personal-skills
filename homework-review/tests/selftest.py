@@ -1,51 +1,78 @@
 #!/usr/bin/env python3
 """selftest.py — one-command install verification for homework-review.
 
-Verifies, on any platform (Windows: python/py; macOS/Linux: python3):
-  1. Python dependencies present (pillow, pillow-heif; pymupdf optional)
+Verifies, on any platform (Windows: python/py; macOS/Linux/Docker: python3):
+  1. Python dependencies present (pillow, pillow-heif optional for HEIC,
+     pymupdf or pypdf+pdftoppm for full QA)
   2. Fonts available in assets/fonts (static trio or variable fallback)
-  3. A renderer exists (Node+playwright or a Chromium-family browser)
-  4. Full build pipeline works: make_pdf.py on the bundled template renders a PDF
-     that passes the QA gate (fill warnings on placeholder pages are expected)
+  3. A renderer exists (Node+playwright or Chromium/Edge/headless-shell)
+  4. Full build pipeline works: template copied to a temp dir, make_pdf.py renders
+     a PDF and passes the QA gate (--allow-low-fill for placeholder template)
+  5. Image ingestion & crop scripts work on synthetic PNGs in a temp dir
 
 Usage:  python3 tests/selftest.py
-Exit 0 = environment fully working; 1 = something to fix (messages explain what).
+Exit 0 = core pipeline working; 1 = something to fix (messages explain what).
 """
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(SKILL_DIR, "scripts")
+if SCRIPTS not in sys.path:
+    sys.path.insert(0, SCRIPTS)
+
+from render_browser import find_browser  # noqa: E402
+from setup_env import has_playwright_node  # noqa: E402
 
 RESULTS = []
 
 
-def check(name, ok, hint=""):
-    RESULTS.append((name, ok, hint))
-    print(f"  [{'OK' if ok else 'FAIL'}] {name}" + (f" — {hint}" if not ok and hint else ""))
+def check(name, ok, hint="", warn_only=False):
+    RESULTS.append((name, ok, hint, warn_only))
+    tag = "OK" if ok else ("WARN" if warn_only else "FAIL")
+    print(f"  [{tag}] {name}" + (f" — {hint}" if not ok and hint else ""))
 
 
 def main():
     print("homework-review self-test")
     print("== 1. Python dependencies ==")
-    for mod, hint in (("PIL", "pip install pillow"),
-                      ("pillow_heif", "pip install pillow-heif")):
+    pil_ok = False
+    try:
+        __import__("PIL")
+        pil_ok = True
+    except ImportError:
+        pass
+    check("pillow importable", pil_ok, "pip install pillow")
+
+    heif_ok = False
+    try:
+        __import__("pillow_heif")
+        heif_ok = True
+    except ImportError:
+        pass
+    check("pillow-heif importable (needed for HEIC)", heif_ok,
+          "pip install pillow-heif (optional if inputs are already JPG/PNG)", warn_only=True)
+
+    qa_backend = None
+    for mod in ("pymupdf", "fitz"):
         try:
             __import__(mod)
-            check(f"{hint.split()[-1]} importable", True)
+            qa_backend = "pymupdf"
+            break
         except ImportError:
-            check(f"{hint.split()[-1]} importable", False, hint)
-    try:
-        import pymupdf  # noqa
-        check("pymupdf importable", True)
-    except ImportError:
+            pass
+    if not qa_backend:
         try:
-            import fitz  # noqa
-            check("pymupdf importable (fitz)", True)
+            __import__("pypdf")
+            if pil_ok and shutil.which("pdftoppm"):
+                qa_backend = "pypdf+pdftoppm"
         except ImportError:
-            check("pymupdf importable", False, "pip install pymupdf (QA degrades without it)")
+            pass
+    check(f"PDF QA backend ({qa_backend or 'none'})", bool(qa_backend),
+          "pip install pymupdf  (or pypdf + poppler-utils)", warn_only=True)
 
     print("== 2. Fonts ==")
     fonts = os.path.join(SKILL_DIR, "assets", "fonts")
@@ -58,39 +85,64 @@ def main():
           f"run: python3 {os.path.join(SCRIPTS, 'setup_env.py')} (network needed once)")
 
     print("== 3. Renderer ==")
-    import shutil
-    node = shutil.which("node")
-    pw = False
-    if node:
-        try:
-            subprocess.run([node, "-e", "require('playwright')"], check=True,
-                           capture_output=True, timeout=30)
-            pw = True
-        except Exception:
-            pass
-    sys.path.insert(0, SCRIPTS)
-    from render_browser import find_browser  # noqa: E402
+    pw = has_playwright_node()
     browser = find_browser()
     check("renderer available", bool(pw or browser),
           "install playwright (npm i -g playwright && npx playwright install chromium) "
-          "or a Chromium browser (Chrome/Edge)")
+          "or a Chromium browser (Chrome/Edge/headless-shell)")
 
-    print("== 4. Full build (template render + QA gate) ==")
-    with tempfile.TemporaryDirectory(prefix="her_selftest_") as td:
+    print("== 4. Full build (template copy in temp dir -> render -> QA gate) ==")
+    with tempfile.TemporaryDirectory(prefix="hr_selftest_") as td:
+        tpl_copy = os.path.join(td, "template.html")
+        shutil.copyfile(os.path.join(SKILL_DIR, "assets", "template.html"), tpl_copy)
         out = os.path.join(td, "selftest.pdf")
         r = subprocess.run([sys.executable, os.path.join(SCRIPTS, "make_pdf.py"),
-                            os.path.join(SKILL_DIR, "assets", "template.html"),
-                            "--output", out], capture_output=True, text=True, timeout=300)
+                            tpl_copy, "--output", out, "--allow-low-fill"],
+                           capture_output=True, text=True, timeout=300)
         built = os.path.isfile(out) and os.path.getsize(out) > 1024
         check("make_pdf.py produced a PDF", built, r.stdout[-400:] + r.stderr[-400:])
+        check("no leaked .render.html beside template",
+              not os.path.exists(os.path.join(td, "template.render.html"))
+              and not os.path.exists(os.path.join(SKILL_DIR, "assets", "template.render.html")))
         if built:
-            gate = subprocess.run([sys.executable, os.path.join(SCRIPTS, "check_pdf.py"), out],
+            gate = subprocess.run([sys.executable, os.path.join(SCRIPTS, "check_pdf.py"),
+                                   out, "--allow-low-fill"],
                                   capture_output=True, text=True, timeout=120)
-            # exit 0 = PASS (fill warnings on placeholder template pages are expected)
-            check("QA gate passed", gate.returncode in (0, 2), gate.stdout[-300:])
+            expected = (0,) if qa_backend else (0, 2)
+            check("QA gate passed", gate.returncode in expected,
+                  gate.stdout[-400:] + gate.stderr[-200:])
 
-    fails = [n for n, ok, _ in RESULTS if not ok]
-    print(f"\n{len(RESULTS) - len(fails)}/{len(RESULTS)} checks passed"
+    print("== 5. Image convert & crop smoke test ==")
+    if pil_ok:
+        from PIL import Image
+        with tempfile.TemporaryDirectory(prefix="hr_imgtest_") as td:
+            d1 = os.path.join(td, "a")
+            d2 = os.path.join(td, "b")
+            os.makedirs(d1)
+            os.makedirs(d2)
+            p1 = os.path.join(d1, "page.png")
+            p2 = os.path.join(d2, "page.png")
+            Image.new("RGB", (400, 300), "white").save(p1)
+            Image.new("RGB", (400, 300), "gray").save(p2)
+            work = os.path.join(td, "work")
+            c = subprocess.run([sys.executable, os.path.join(SCRIPTS, "convert_images.py"),
+                                "-o", work, p1, p2], capture_output=True, text=True, timeout=60)
+            conv_ok = (c.returncode == 0
+                       and os.path.isfile(os.path.join(work, "page.jpg"))
+                       and os.path.isfile(os.path.join(work, "page_2.jpg")))
+            check("convert_images.py handles collision", conv_ok, c.stdout + c.stderr)
+
+            cropped = os.path.join(td, "crop.jpg")
+            cr = subprocess.run([sys.executable, os.path.join(SCRIPTS, "crop_image.py"),
+                                 p1, cropped, "--top", "0.2", "--bottom", "0.6"],
+                                capture_output=True, text=True, timeout=60)
+            check("crop_image.py produces crop",
+                  cr.returncode == 0 and os.path.isfile(cropped), cr.stdout + cr.stderr)
+
+    fails = [n for n, ok, _, w in RESULTS if not ok and not w]
+    warns = [n for n, ok, _, w in RESULTS if not ok and w]
+    print(f"\n{len(RESULTS) - len(fails) - len(warns)}/{len(RESULTS)} checks passed"
+          + (f", {len(warns)} warning(s)" if warns else "")
           + ("" if not fails else f" — fix: {', '.join(fails)}"))
     return 1 if fails else 0
 

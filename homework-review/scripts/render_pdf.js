@@ -6,9 +6,12 @@
  *
  * Design goals: portability over features. Only dependency: the `playwright` npm
  * package + a Chromium it can find. Resolution chain (first hit wins):
- *   playwright module : require('playwright') → $PLAYWRIGHT_PATH → npm root -g
+ *   playwright module : require('playwright') → $PLAYWRIGHT_PATH
+ *                       → npm root -g (playwright or @playwright/mcp)
+ *                       → $NODE_PATH entries
  *   chromium binary   : playwright's bundled → $PLAYWRIGHT_CHROMIUM_PATH
- *                       → /usr/bin/google-chrome{,-stable} → chromium{,-browser}
+ *                       → $PLAYWRIGHT_BROWSERS_PATH / $PUPPETEER_CACHE_DIR
+ *                       → system Chrome/Edge/Chromium
  * PDF settings match the skill template: printBackground on, CSS page size
  * honored (@page A4 / margin 0 in template), tagged PDF.
  */
@@ -30,6 +33,16 @@ function parseArgs(argv) {
   return a;
 }
 
+function tryRequireFromRoot(rootDir) {
+  for (const rel of ['playwright', path.join('@playwright', 'mcp', 'node_modules', 'playwright')]) {
+    try {
+      const candidate = path.join(rootDir, rel);
+      if (fs.existsSync(candidate)) return require(candidate);
+    } catch (e) { /* keep trying */ }
+  }
+  return null;
+}
+
 function loadPlaywright() {
   // 1) plain require (cwd node_modules walk-up)
   try { return require('playwright'); } catch (e) { /* keep trying */ }
@@ -37,16 +50,35 @@ function loadPlaywright() {
   if (process.env.PLAYWRIGHT_PATH) {
     try { return require(process.env.PLAYWRIGHT_PATH); } catch (e) { /* next */ }
   }
-  // 3) global npm root
+  // 3) global npm root (including playwright nested under @playwright/mcp)
   try {
     const root = execSync('npm root -g', { encoding: 'utf8' }).trim();
-    const req = require('module').createRequire(path.join(root, 'x.js'));
-    return req('playwright');
+    const hit = tryRequireFromRoot(root);
+    if (hit) return hit;
   } catch (e) { /* next */ }
   // 4) NODE_PATH entries
   if (process.env.NODE_PATH) {
     for (const p of process.env.NODE_PATH.split(path.delimiter)) {
-      try { return require(path.join(p, 'playwright')); } catch (e) { /* keep trying */ }
+      const hit = tryRequireFromRoot(p);
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
+function findBrowserInCacheDir(rootDir, depth = 0) {
+  if (!rootDir || depth > 3 || !fs.existsSync(rootDir)) return null;
+  const targets = new Set(['chrome-headless-shell', 'chrome-headless-shell.exe', 'chrome', 'chrome.exe']);
+  let entries;
+  try { entries = fs.readdirSync(rootDir, { withFileTypes: true }); } catch (e) { return null; }
+  for (const ent of entries) {
+    const full = path.join(rootDir, ent.name);
+    if (ent.isFile() && targets.has(ent.name)) return full;
+  }
+  for (const ent of entries) {
+    if (ent.isDirectory()) {
+      const found = findBrowserInCacheDir(path.join(rootDir, ent.name), depth + 1);
+      if (found) return found;
     }
   }
   return null;
@@ -56,6 +88,18 @@ function resolveChromium(pw) {
   try { const p = pw.chromium.executablePath(); if (p && fs.existsSync(p)) return p; } catch (e) {}
   if (process.env.PLAYWRIGHT_CHROMIUM_PATH && fs.existsSync(process.env.PLAYWRIGHT_CHROMIUM_PATH))
     return process.env.PLAYWRIGHT_CHROMIUM_PATH;
+
+  // Container-wide browser caches (e.g. /opt/playwright, /opt/puppeteer)
+  for (const cacheDir of [
+    process.env.PLAYWRIGHT_BROWSERS_PATH,
+    '/opt/playwright',
+    process.env.PUPPETEER_CACHE_DIR,
+    '/opt/puppeteer',
+  ]) {
+    const hit = findBrowserInCacheDir(cacheDir);
+    if (hit) return hit;
+  }
+
   const candidates = [
     // Linux
     '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable',
@@ -98,13 +142,13 @@ function resolveChromium(pw) {
   const pw = loadPlaywright();
   if (!pw) {
     console.error('[render_pdf] playwright not found. Install it (npm i -g playwright; npx playwright install chromium),\n' +
-                  '               or use the fallback:  bash render_chrome.sh input.html output.pdf');
+                  '               or use the fallback:  python3 scripts/render_browser.py input.html output.pdf');
     process.exit(2);
   }
   const exe = resolveChromium(pw);
   if (!exe) {
     console.error('[render_pdf] no Chromium found. Run: npx playwright install chromium\n' +
-                  '               (or set PLAYWRIGHT_CHROMIUM_PATH, or use render_chrome.sh with a system Chrome)');
+                  '               (or set PLAYWRIGHT_CHROMIUM_PATH, or use python3 scripts/render_browser.py)');
     process.exit(2);
   }
 

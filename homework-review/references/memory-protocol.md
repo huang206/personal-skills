@@ -8,7 +8,10 @@ booklet content based on memory unless the user explicitly asks for review/histo
 
 ## Location
 
-- Default: `~/.homework-review/memory.md` (survives skill upgrades/reinstalls)
+- Default (single child): `~/.homework-review/memory.md` (survives skill upgrades/reinstalls)
+- Multi-child households: pass `HR_MEMORY=~/.homework-review/<child>/memory.md` (or ask
+  the child's name on first use when multiple children exist) so mastery tables and
+  practice-dedup logs never mix across children.
 - Override: environment variable `HR_MEMORY=/path/to/file.md`
 - Auto-created with the template below on first use. Never delete or truncate it;
   only append sessions and update table rows.

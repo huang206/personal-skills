@@ -3,108 +3,280 @@
 
 Checks:
   1. Page count + per-page fill ratio (bottom-most non-white pixel; pages should
-     be 40–100% — spill/overflow pages show up as <40%).
-  2. Blank-page detection.
+     be 40–100% — spill/overflow pages show up as <40%, blank pages as <5%).
+  2. Blank-page detection (always fails).
   3. Text-extraction sanity (a raster-only PDF means a screenshot pipeline ran).
-  4. FONT GATE (anti-garble): CJK text must be embedded as a composite font
-     (Type0/CID, Identity-H). A simple font (e.g. TrueType + WinAnsi) carrying CJK
-     renders as garbage in Adobe/WPS even though lenient viewers look fine. This
-     exact failure shipped once; the gate exists so it never ships again.
+  4. FONT GATE (anti-garble, span-level): every font carrying CJK characters must
+     be embedded as a composite font (Type0/CID, Identity-H/Identity-V). Checking
+     at the text-span level avoids cross-page skips and avoids false-positives on
+     Latin monospace fonts sitting on the Chinese parent page.
   5. Optional: --pngs DIR exports page previews for a visual pass.
+     Optional: --allow-low-fill turns <40% (non-blank) pages into warnings
+     instead of hard failures (used by selftest on the placeholder template).
 
-Usage:  python3 check_pdf.py booklet.pdf [--pngs previews/]
-Exit 0 = pass (warnings allowed), 1 = hard fail, 2 = degraded (pymupdf missing).
+Backends: PyMuPDF (primary), or pypdf + pdftoppm + Pillow (fallback in images
+without pymupdf). Exit 0 = pass, 1 = hard fail, 2 = degraded (size check only).
+
+Usage:  python3 check_pdf.py booklet.pdf [--pngs previews/] [--allow-low-fill]
 """
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 
 FILL_MIN = 0.40
+BLANK_MAX = 0.05
 CJK_RE = re.compile(r'[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]')
+SUBSET_RE = re.compile(r'^[A-Z]{6}\+')
 
 
-def main():
-    args = sys.argv[1:]
-    pngs_dir = None
-    if '--pngs' in args:
-        i = args.index('--pngs')
-        pngs_dir = args[i + 1] if i + 1 < len(args) else 'previews'
-        args = args[:i] + args[i + 2:]
-    if not args:
-        print(__doc__)
-        sys.exit(1)
-    pdf = args[0]
-    if not os.path.exists(pdf):
-        print(f'FAIL: file not found: {pdf}')
-        sys.exit(1)
+def _strip_subset(name):
+    return SUBSET_RE.sub('', name or '')
 
-    try:
-        import pymupdf  # modern name
-    except ImportError:
-        try:
-            import fitz as pymupdf  # legacy name
-        except ImportError:
-            size = os.path.getsize(pdf)
-            print(f'DEGRADED: pymupdf not installed (pip install pymupdf) — only size check possible.')
-            print(f'  size: {size/1024:.1f} KB — {"looks non-empty" if size > 1024 else "SUSPICIOUSLY SMALL"}')
-            sys.exit(2)
+
+def _lookup_font_meta(span_font, by_exact, by_stripped):
+    if span_font in by_exact:
+        return by_exact[span_font]
+    stripped = _strip_subset(span_font)
+    if stripped in by_stripped:
+        return by_stripped[stripped]
+    # PyMuPDF text extraction caps font names at 31 bytes in some builds
+    for cand, meta in by_stripped.items():
+        if cand.startswith(stripped) or stripped.startswith(cand[:31]):
+            return meta
+    return None
+
+
+def _run_pymupdf(pdf, pngs_dir):
+    import pymupdf
+    if hasattr(pymupdf, "TOOLS") and hasattr(pymupdf.TOOLS, "set_subset_fontnames"):
+        pymupdf.TOOLS.set_subset_fontnames(True)
 
     doc = pymupdf.open(pdf)
-    n = len(doc)
-    print(f'file: {pdf}  pages: {n}  size: {os.path.getsize(pdf)/1024:.1f} KB')
-
-    hard_fail = False
     fills = []
+    total_chars = 0
+    bad_fonts = []
+    seen_bad = set()
+
     for i, page in enumerate(doc):
-        # fill ratio via pixel scan (54 dpi is enough to find content bounds)
-        pix = page.get_pixmap(dpi=54)
+        pix = page.get_pixmap(dpi=54, alpha=False)
         w, h, nch, samples = pix.width, pix.height, pix.n, pix.samples
         stride = w * nch
         last_row = 0
         for y in range(h - 1, -1, -1):
             row = samples[y * stride:(y + 1) * stride]
-            if any(row[x] < 245 for x in range(0, len(row), nch * 4)):
-                last_row = y
+            if any(b < 245 for b in row):
+                last_row = y + 1
                 break
-        fill = last_row / h
-        fills.append(fill)
-        flag = '' if fill >= FILL_MIN else ('  <-- LOW FILL (spill or overstuffed section?)'
-                                            if fill < 0.15 or fill >= FILL_MIN - 0.06 else '  <-- below target')
-        print(f'  page {i+1}: fill {fill*100:.0f}%{flag}')
+        fills.append(last_row / h if h else 0.0)
+
         if pngs_dir:
             os.makedirs(pngs_dir, exist_ok=True)
-            hi = page.get_pixmap(dpi=100)
-            hi.save(os.path.join(pngs_dir, f'page_{i+1:02d}.png'))
+            page.get_pixmap(dpi=100, alpha=False).save(
+                os.path.join(pngs_dir, f'page_{i+1:02d}.png'))
 
-    low_pages = [i + 1 for i, f in enumerate(fills) if f < FILL_MIN]
+        total_chars += len(page.get_text().strip())
+
+        by_exact = {}
+        by_stripped = {}
+        for f in page.get_fonts(full=True):
+            _, ext, ftype, basefont, name, encoding = f[0], f[1], f[2], f[3], f[4], f[5]
+            meta = (basefont or name, ftype, encoding, ext != 'n/a')
+            if basefont:
+                by_exact[basefont] = meta
+                by_stripped[_strip_subset(basefont)] = meta
+            if name:
+                by_exact.setdefault(name, meta)
+
+        tdict = page.get_text("dict")
+        for block in tdict.get("blocks", ()):
+            for line in block.get("lines", ()):
+                for span in line.get("spans", ()):
+                    stext = span.get("text", "")
+                    if not stext or not CJK_RE.search(stext):
+                        continue
+                    sfont = span.get("font", "")
+                    meta = _lookup_font_meta(sfont, by_exact, by_stripped)
+                    if meta is None:
+                        continue
+                    bf, ftype, enc, embedded = meta
+                    composite = (ftype.startswith('Type0') or 'CID' in ftype
+                                 or enc in ('Identity-H', 'Identity-V'))
+                    if not composite or not embedded:
+                        key = (i + 1, bf, ftype, enc, embedded)
+                        if key not in seen_bad:
+                            seen_bad.add(key)
+                            bad_fonts.append(key)
+
+    return len(doc), fills, total_chars, bad_fonts
+
+
+def _is_pypdf_font_embedded(font_obj):
+    def _has_stream(fd):
+        return any(k in fd for k in ('/FontFile', '/FontFile2', '/FontFile3'))
+    if '/FontDescriptor' in font_obj:
+        if _has_stream(font_obj['/FontDescriptor'].get_object()):
+            return True
+    if '/DescendantFonts' in font_obj:
+        for df_ref in font_obj['/DescendantFonts']:
+            df = df_ref.get_object()
+            if '/FontDescriptor' in df and _has_stream(df['/FontDescriptor'].get_object()):
+                return True
+    return False
+
+
+def _run_pypdf_poppler(pdf, pngs_dir):
+    from pypdf import PdfReader
+    from PIL import Image
+
+    reader = PdfReader(pdf)
+    n = len(reader.pages)
+    fills = []
+    with tempfile.TemporaryDirectory(prefix="hr_qa_") as td:
+        prefix = os.path.join(td, "p")
+        subprocess.run(["pdftoppm", "-png", "-r", "54", pdf, prefix],
+                       check=True, capture_output=True, text=True, timeout=120)
+        pngs = sorted(
+            (f for f in os.listdir(td) if f.startswith("p-") and f.endswith(".png")),
+            key=lambda f: int(re.search(r"-(\d+)\.png$", f).group(1)),
+        )
+        for fname in pngs:
+            with Image.open(os.path.join(td, fname)) as im:
+                im = im.convert("RGB")
+                w, h = im.size
+                raw = im.tobytes()
+                stride = w * 3
+                last_row = 0
+                for y in range(h - 1, -1, -1):
+                    row = raw[y * stride:(y + 1) * stride]
+                    if any(b < 245 for b in row):
+                        last_row = y + 1
+                        break
+                fills.append(last_row / h if h else 0.0)
+        if pngs_dir:
+            os.makedirs(pngs_dir, exist_ok=True)
+            out_prefix = os.path.join(pngs_dir, "page")
+            subprocess.run(["pdftoppm", "-png", "-r", "100", pdf, out_prefix],
+                           check=True, capture_output=True, text=True, timeout=120)
+
+    total_chars = 0
+    bad_fonts = []
+    seen_bad = set()
+    for i, page in enumerate(reader.pages):
+        page_fonts_checked = set()
+
+        def visitor(text, cm, tm, font_dict, font_size):
+            if not text or not CJK_RE.search(text) or not font_dict:
+                return
+            bf = str(font_dict.get('/BaseFont', '')).lstrip('/')
+            ftype = str(font_dict.get('/Subtype', '')).lstrip('/')
+            enc = str(font_dict.get('/Encoding', '')).lstrip('/')
+            key = (bf, ftype, enc)
+            if key in page_fonts_checked:
+                return
+            page_fonts_checked.add(key)
+            embedded = _is_pypdf_font_embedded(font_dict)
+            composite = (ftype == 'Type0' or 'CID' in ftype
+                         or enc in ('Identity-H', 'Identity-V'))
+            if not composite or not embedded:
+                bad_key = (i + 1, bf, ftype, enc, embedded)
+                if bad_key not in seen_bad:
+                    seen_bad.add(bad_key)
+                    bad_fonts.append(bad_key)
+
+        txt = page.extract_text(visitor_text=visitor) or ""
+        total_chars += len(txt.strip())
+
+    return n, fills, total_chars, bad_fonts
+
+
+def main():
+    args = sys.argv[1:]
+    pngs_dir = None
+    allow_low_fill = False
+    clean = []
+    it = iter(args)
+    for a in it:
+        if a == '--pngs':
+            pngs_dir = next(it, 'previews')
+        elif a == '--allow-low-fill':
+            allow_low_fill = True
+        elif a in ('-h', '--help'):
+            print(__doc__)
+            sys.exit(0)
+        else:
+            clean.append(a)
+    if not clean:
+        print(__doc__)
+        sys.exit(1)
+    pdf = clean[0]
+    if not os.path.exists(pdf):
+        print(f'FAIL: file not found: {pdf}')
+        sys.exit(1)
+
+    backend = None
+    try:
+        import pymupdf  # noqa: F401
+        backend = "pymupdf"
+    except ImportError:
+        try:
+            import fitz as pymupdf  # noqa: F401
+            backend = "pymupdf"
+        except ImportError:
+            try:
+                import pypdf  # noqa: F401
+                from PIL import Image  # noqa: F401
+                if shutil.which("pdftoppm"):
+                    backend = "pypdf+pdftoppm"
+            except ImportError:
+                pass
+
+    if backend is None:
+        size = os.path.getsize(pdf)
+        print('DEGRADED: neither pymupdf nor pypdf+pdftoppm+pillow is available — only size check possible.')
+        print(f'  size: {size/1024:.1f} KB — {"looks non-empty" if size > 1024 else "SUSPICIOUSLY SMALL"}')
+        sys.exit(2)
+
+    if backend == "pymupdf":
+        n, fills, total_chars, bad_fonts = _run_pymupdf(pdf, pngs_dir)
+    else:
+        n, fills, total_chars, bad_fonts = _run_pypdf_poppler(pdf, pngs_dir)
+
+    print(f'file: {pdf}  pages: {n}  size: {os.path.getsize(pdf)/1024:.1f} KB  backend: {backend}')
+
+    hard_fail = False
+    blank_pages = []
+    low_pages = []
+    for i, fill in enumerate(fills):
+        if fill < BLANK_MAX:
+            flag = '  <-- BLANK PAGE'
+            blank_pages.append(i + 1)
+        elif fill < FILL_MIN:
+            flag = '  <-- LOW FILL (spill or overstuffed section?)' if fill < 0.15 else '  <-- below target'
+            low_pages.append(i + 1)
+        else:
+            flag = ''
+        print(f'  page {i+1}: fill {fill*100:.0f}%{flag}')
+
+    if blank_pages:
+        print(f'BLANK FAIL: near-empty pages {blank_pages} — remove trailing .page or stray breaks')
+        hard_fail = True
     if low_pages:
-        print(f'FILL: pages below {FILL_MIN*100:.0f}%: {low_pages} — move/split .page boundaries and re-render')
+        msg = f'pages below {FILL_MIN*100:.0f}%: {low_pages} — move/split .page boundaries and re-render'
+        if allow_low_fill:
+            print(f'FILL WARN (--allow-low-fill): {msg}')
+        else:
+            print(f'FILL FAIL: {msg}')
+            hard_fail = True
 
-    # text sanity
-    total_chars = sum(len(page.get_text().strip()) for page in doc)
     if total_chars < 30:
         print('TEXT FAIL: almost no extractable text — PDF is raster-only (screenshot pipeline?). Re-render with the bundled scripts.')
         hard_fail = True
     else:
         print(f'TEXT: extractable characters ≈ {total_chars} (vector text OK)')
 
-    # font gate
-    bad_fonts = []
-    seen = set()
-    for i, page in enumerate(doc):
-        text = page.get_text()
-        has_cjk = bool(CJK_RE.search(text))
-        for f in page.get_fonts(full=True):
-            xref, ext, ftype, basefont, name, encoding = f[0], f[1], f[2], f[3], f[4], f[5]
-            key = (basefont, ftype, encoding)
-            if key in seen:
-                continue
-            seen.add(key)
-            embedded = ext != 'n/a'
-            composite = ftype.startswith('Type0') or 'CID' in ftype or encoding in ('Identity-H', 'Identity-V')
-            simple_cjk = has_cjk and not composite
-            if simple_cjk or (has_cjk and not embedded):
-                bad_fonts.append((i + 1, basefont or name, ftype, encoding, embedded))
     if bad_fonts:
         print('FONT FAIL: CJK content carried by non-composite / non-embedded fonts:')
         for pg, bf, ft, enc, emb in bad_fonts:
@@ -118,7 +290,7 @@ def main():
     if hard_fail:
         print('RESULT: FAIL')
         sys.exit(1)
-    print('RESULT: PASS' + (' (with fill warnings above)' if low_pages else ''))
+    print('RESULT: PASS' + (' (with low-fill warnings above)' if low_pages else ''))
     sys.exit(0)
 
 

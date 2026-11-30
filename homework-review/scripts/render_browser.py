@@ -2,7 +2,8 @@
 """render_browser.py — system-browser fallback renderer (no Node needed).
 
 Works on Windows (Chrome, or Edge which ships with 10/11), macOS (Chrome/Edge/
-Chromium), and Linux. Finds a Chromium-family browser, prints to PDF headlessly.
+Chromium), and Linux (including container caches like /opt/playwright and
+/opt/puppeteer). Finds a Chromium-family browser, prints to PDF headlessly.
 
 Edge/Chrome quirks handled (verified):
   - dedicated --user-data-dir in a temp dir (Edge fails outright if a UI instance
@@ -14,6 +15,7 @@ Edge/Chrome quirks handled (verified):
 Usage:  python3 scripts/render_browser.py input.html [output.pdf]
 """
 import os
+import pathlib
 import shutil
 import subprocess
 import sys
@@ -40,6 +42,23 @@ CANDIDATES = {
 }
 PATH_NAMES = ["google-chrome", "google-chrome-stable", "chromium",
               "chromium-browser", "chrome", "msedge"]
+HEADLESS_BINARIES = ("chrome-headless-shell", "chrome-headless-shell.exe", "chrome", "chrome.exe")
+
+
+def _find_in_cache(cache_dir, max_depth=3):
+    if not cache_dir or not os.path.isdir(cache_dir):
+        return None
+    base_depth = cache_dir.rstrip(os.sep).count(os.sep)
+    for root, dirs, files in os.walk(cache_dir):
+        if root.count(os.sep) - base_depth > max_depth:
+            dirs[:] = []
+            continue
+        for name in HEADLESS_BINARIES:
+            if name in files:
+                p = os.path.join(root, name)
+                if os.path.isfile(p):
+                    return p
+    return None
 
 
 def find_browser():
@@ -51,6 +70,12 @@ def find_browser():
         p = shutil.which(name)
         if p:
             return p
+    for env_key, default_dir in (("PLAYWRIGHT_BROWSERS_PATH", "/opt/playwright"),
+                                 ("PUPPETEER_CACHE_DIR", "/opt/puppeteer")):
+        for d in dict.fromkeys((os.environ.get(env_key), default_dir)):
+            hit = _find_in_cache(d)
+            if hit:
+                return hit
     return None
 
 
@@ -68,10 +93,10 @@ def main():
     exe = find_browser()
     if not exe:
         print("[render_browser] no Chromium-family browser found "
-              "(Chrome / Edge / Chromium). Install one, or use Node+playwright.")
+              "(Chrome / Edge / Chromium / headless-shell). Install one, or use Node+playwright.")
         return 2
 
-    with tempfile.TemporaryDirectory(prefix="her_browser_") as profile:
+    with tempfile.TemporaryDirectory(prefix="hr_browser_") as profile:
         cmd = [
             exe,
             "--headless",
@@ -83,7 +108,7 @@ def main():
             "--virtual-time-budget=10000",
             "--no-pdf-header-footer",
             f"--print-to-pdf={out.replace(os.sep, '/')}",  # forward slashes (Windows)
-            "file:///" + src.replace(os.sep, "/").lstrip("/"),
+            pathlib.Path(src).as_uri(),
         ]
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
         if os.path.isfile(out) and os.path.getsize(out) > 0:

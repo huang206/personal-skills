@@ -1,5 +1,43 @@
 # Changelog
 
+## v1.7.0 — 2026-11-30
+
+### homework-review
+
+Hardening fixes and Paseo Docker (`opencode` + `agy`) adaptation:
+
+- **Span-level CJK font gate & hard-fail blank/low-fill QA** (`scripts/check_pdf.py`):
+  fixed cross-page false negatives (`seen` checked before `has_cjk`) and false
+  positives on Latin monospace fonts on the Chinese parent page by inspecting
+  text spans (`page.get_text("dict")` with subset-prefix normalization); enforced
+  non-zero exit on blank (`<5%`) and low-fill (`<40%`) pages (`--allow-low-fill`
+  added for placeholder template selftests); fixed pixel-scan stride; added a
+  `pypdf` + `pdftoppm` + `Pillow` fallback backend when `pymupdf` is absent.
+- **Zero-leak rendering & read-only skill dir safety** (`scripts/make_pdf.py`,
+  `tests/selftest.py`): font-injected `.render.html` now writes to a temp dir
+  and cleans up on failure (`--keep-render-html` for debug); `selftest.py` copies
+  `assets/template.html` to a temp dir instead of writing inside `assets/`, and
+  smoke-tests `convert_images.py` + `crop_image.py`.
+- **Container & cross-platform renderer discovery** (`scripts/render_pdf.js`,
+  `scripts/render_browser.py`, `scripts/setup_env.py`): resolves `playwright`
+  nested under `@playwright/mcp` and `chrome-headless-shell` under
+  `$PLAYWRIGHT_BROWSERS_PATH` (`/opt/playwright`) and `$PUPPETEER_CACHE_DIR`
+  (`/opt/puppeteer`); `render_browser.py` uses `Path.as_uri()`; `render_pdf.js`
+  replaces stale `render_chrome.sh` hints; `setup_env.py` fixes variable-font
+  fallback re-download logic.
+- **Image ingestion & cropping** (`scripts/convert_images.py`, new
+  `scripts/crop_image.py`): added EXIF orientation normalization and filename
+  collision disambiguation (`_2`, `_3`); replaced inline Python heredoc crops
+  with `scripts/crop_image.py` for clean prefix-matchable invocations.
+- **Harness & workflow alignment** (`SKILL.md`, `references/`, `assets/template.html`,
+  `README.md`): removed `$SKILL_DIR` shell expansion and ZCode-only `4_5v`/
+  `visual-judge` coupling in favor of `opencode`/`agy` native vision +
+  absolute-path subagent delegation; moved session `work/` to `/tmp/agy/` or
+  `/tmp/opencode/` (avoids `review-gate` false triggers); aligned kid-page
+  default language with source worksheets; added multi-child `HR_MEMORY`,
+  `HR_ARCHIVE_DIR`, Telegram original-file upload guidance, no-color-emoji rule,
+  and `<` / `>` HTML escaping notes.
+
 ## v1.6.0 — 2026-11-30
 
 ### tech-writing

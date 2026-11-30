@@ -2,16 +2,15 @@
 """make_pdf.py — one-command cross-platform build: fonts → render → QA.
 
 Steps:
-  1. Copy the booklet HTML and inject the Noto Sans SC fonts (from assets/fonts/)
-     as base64 data-URI @font-face rules. Base64 embedding is the reliable way to
-     load local fonts in a file:// page (Chromium CORS-blocks relative-path
-     @font-face) and removes any OS-level font installation requirement.
+  1. Inject the Noto Sans SC fonts (from assets/fonts/) as base64 data-URI
+     @font-face rules into a temporary HTML copy (never polluting the source or
+     skill directory unless --keep-render-html is passed).
   2. Render via Node+playwright (scripts/render_pdf.js); on any failure, fall
-     back to the system browser (scripts/render_browser.py — Chrome/Edge/Chromium).
+     back to the system/cache browser (scripts/render_browser.py).
   3. Run the QA gate (scripts/check_pdf.py) and summarize.
 
 Usage:
-    python3 scripts/make_pdf.py booklet.html --output booklet.pdf
+    python3 scripts/make_pdf.py booklet.html --output booklet.pdf [--allow-low-fill] [--keep-render-html]
 Windows: use `python` / `py` instead of `python3`.
 """
 import base64
@@ -19,6 +18,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(SKILL_DIR, "scripts")
@@ -27,7 +27,7 @@ STATIC_WEIGHTS = (400, 700, 900)
 
 
 def build_font_css():
-    """Return a <style> block embedding local fonts, or '' if unavailable."""
+    """Return (<style> body, static_count) embedding local fonts, or ('', count) if missing."""
     faces = []
     static = {}
     for w in STATIC_WEIGHTS:
@@ -36,7 +36,8 @@ def build_font_css():
             static[w] = p
     if len(static) == len(STATIC_WEIGHTS):
         for w, p in static.items():
-            b64 = base64.b64encode(open(p, "rb").read()).decode("ascii")
+            with open(p, "rb") as f:
+                b64 = base64.b64encode(f.read()).decode("ascii")
             faces.append(
                 f'@font-face {{ font-family: "NotoSansSC-Local"; '
                 f'src: url(data:font/ttf;base64,{b64}) format("truetype"); '
@@ -44,7 +45,8 @@ def build_font_css():
     else:
         vf = os.path.join(FONTS_DIR, "NotoSansSC-VF.ttf")
         if os.path.isfile(vf) and os.path.getsize(vf) > 1_000_000:
-            b64 = base64.b64encode(open(vf, "rb").read()).decode("ascii")
+            with open(vf, "rb") as f:
+                b64 = base64.b64encode(f.read()).decode("ascii")
             faces.append(
                 f'@font-face {{ font-family: "NotoSansSC-Local"; '
                 f'src: url(data:font/ttf;base64,{b64}) format("truetype"); '
@@ -54,9 +56,7 @@ def build_font_css():
     return "\n".join(faces), len(static)
 
 
-def inject(html_path, css):
-    out_html = html_path[:-5] + ".render.html" if html_path.lower().endswith(".html") \
-        else html_path + ".render.html"
+def inject_html(html_path, css, out_html):
     with open(html_path, "r", encoding="utf-8") as f:
         html = f.read()
     block = f"<style>\n{css}\n</style>\n"
@@ -78,11 +78,20 @@ def run(cmd, **kw):
 def main():
     args = sys.argv[1:]
     out = None
+    allow_low_fill = False
+    keep_render_html = False
     positional = []
     it = iter(args)
     for a in it:
         if a in ("--output", "-o"):
             out = next(it, None)
+        elif a == "--allow-low-fill":
+            allow_low_fill = True
+        elif a == "--keep-render-html":
+            keep_render_html = True
+        elif a in ("-h", "--help"):
+            print(__doc__)
+            return 0
         else:
             positional.append(a)
     if not positional:
@@ -93,49 +102,57 @@ def main():
         print(f"[make_pdf] input not found: {src}")
         return 1
     out = os.path.abspath(out or os.path.splitext(src)[0] + ".pdf")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
 
     # 1) fonts
     css, n_static = build_font_css()
     if css:
-        src_render = inject(src, css)
-        print(f"[make_pdf] embedded {n_static if n_static == 3 else 'variable'} "
+        print(f"[make_pdf] embedding {n_static if n_static == 3 else 'variable'} "
               f"Noto Sans SC font(s) as base64 @font-face")
     else:
-        src_render = src
         print("[make_pdf] WARN: bundled fonts missing in assets/fonts/ — relying on "
               "system fonts. Run: python3 scripts/setup_env.py (network needed once).")
 
-    # 2) render: Node+playwright first, system browser fallback
-    rendered = False
-    node = shutil.which("node")
-    if node:
-        r = run([node, os.path.join(SCRIPTS, "render_pdf.js"), src_render,
-                 "--output", out])
-        if r.returncode == 0 and os.path.isfile(out) and os.path.getsize(out) > 0:
-            print(r.stdout.strip())
-            rendered = True
+    # 2) render inside a temp dir so a failed run never leaks a 41 MB .render.html
+    with tempfile.TemporaryDirectory(prefix="hr_render_") as td:
+        if css:
+            render_path = (os.path.splitext(out)[0] + ".render.html" if keep_render_html
+                           else os.path.join(td, "booklet.render.html"))
+            src_render = inject_html(src, css, render_path)
+            if keep_render_html:
+                print(f"[make_pdf] keeping injected HTML at {src_render}")
         else:
-            print(f"[make_pdf] playwright path failed ({r.returncode}): "
-                  f"{(r.stderr or r.stdout).strip()[:300]}")
-    else:
-        print("[make_pdf] node not found — using system-browser renderer")
-    if not rendered:
-        r = run([sys.executable, os.path.join(SCRIPTS, "render_browser.py"),
-                 src_render, out])
-        print(r.stdout.strip())
-        if not (r.returncode == 0 and os.path.isfile(out) and os.path.getsize(out) > 0):
-            print(f"[make_pdf] RENDER FAILED.\n{r.stderr.strip()[:500]}")
-            return 1
+            src_render = src
 
-    # cleanup the render copy (keep on failure path for debugging)
-    if css and os.path.isfile(src_render):
-        os.remove(src_render)
+        rendered = False
+        node = shutil.which("node")
+        if node:
+            r = run([node, os.path.join(SCRIPTS, "render_pdf.js"), src_render,
+                     "--output", out])
+            if r.returncode == 0 and os.path.isfile(out) and os.path.getsize(out) > 0:
+                print(r.stdout.strip())
+                rendered = True
+            else:
+                print(f"[make_pdf] playwright path failed ({r.returncode}): "
+                      f"{(r.stderr or r.stdout).strip()[:300]}")
+        else:
+            print("[make_pdf] node not found — using browser fallback renderer")
+        if not rendered:
+            r = run([sys.executable, os.path.join(SCRIPTS, "render_browser.py"),
+                     src_render, out])
+            print(r.stdout.strip())
+            if not (r.returncode == 0 and os.path.isfile(out) and os.path.getsize(out) > 0):
+                print(f"[make_pdf] RENDER FAILED.\n{r.stderr.strip()[:500]}")
+                return 1
 
     # 3) QA gate
-    r = run([sys.executable, os.path.join(SCRIPTS, "check_pdf.py"), out])
+    qa_cmd = [sys.executable, os.path.join(SCRIPTS, "check_pdf.py"), out]
+    if allow_low_fill:
+        qa_cmd.append("--allow-low-fill")
+    r = run(qa_cmd)
     print(r.stdout.strip())
     if r.returncode == 2:
-        print("[make_pdf] QA ran in degraded mode (install pymupdf for full checks)")
+        print("[make_pdf] QA ran in degraded mode (install pymupdf or pypdf+pdftoppm for full checks)")
         return 0
     return r.returncode
 

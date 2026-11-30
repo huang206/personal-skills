@@ -33,10 +33,11 @@ decoration.
 
 ## Typography traps (each one caused a real defect once)
 
-1. **Em-dash at line start.** Justified text can wrap `— ` to a line start, which
-   the QA flags as CJK-style punctuation violation. Mid-sentence, prefer `:` or `,`
-   rewrites: "trust the paper — then fix it" → "trust the paper, and then fix it".
-   In table cells, put the dash-explanation on a new line via `<br>` deliberately.
+1. **Em-dash at line start.** Justified text can wrap `— ` to a line start. Mid-sentence,
+   prefer `:` or `,` rewrites: "trust the paper — then fix it" → "trust the paper, and
+   then fix it". In table cells, put the dash-explanation on a new line via `<br>`
+   deliberately. (Note: `check_pdf.py` does not flag line-start dashes automatically; check
+   visually or in HTML.)
 2. **Fixed heights / absolute positioning.** The cover uses flex + `margin-top:auto`
    for its footer. Never `position:absolute` for print layout — headless Chrome
    print pipelines reflow it unpredictably.
@@ -55,27 +56,33 @@ decoration.
 6. **No external resources.** No `src=`, no `@import`, no web fonts, no remote
    URLs. All CSS inline; diagrams must be inline SVG. (Exception: the base64
    @font-face block injected by `make_pdf.py` — local, embedded, offline.)
+7. **HTML-escape `<` and `>`.** In comparison/inequality problems (e.g. `a < b`),
+   always write `&lt;` and `&gt;` in HTML prose; an unescaped `<` followed by a letter
+   is parsed as an HTML tag and silently dropped.
 
 ## Render & QA loop
 
-One command (Windows: `python` / `py`; macOS/Linux: `python3`):
+One command (Windows: `python` / `py`; macOS/Linux: `python3`; substitute `<skill-dir>`
+with the literal path to this skill, no shell `$VAR` expansion):
 
 ```bash
-python3 "$SKILL_DIR/scripts/make_pdf.py" booklet.html --output booklet.pdf
+python3 <skill-dir>/scripts/make_pdf.py booklet.html --output booklet.pdf
 ```
 
-`make_pdf.py` embeds fonts, renders (Node+playwright, falling back to the system
-browser — Chrome/Edge/Chromium), then runs the QA gate automatically.
+`make_pdf.py` embeds fonts into a temp render copy (never leaving `.render.html` behind on
+failure unless `--keep-render-html` is passed), renders via Node+playwright (falling back
+to Chrome/Edge/Chromium/headless-shell), then runs the QA gate (`pymupdf` primary, or
+`pypdf` + `pdftoppm` fallback).
 
 Interpret `check_pdf.py`:
 
 | Output | Meaning | Fix |
 |---|---|---|
-| `page N: fill NN%` < 40 | spill page or overstuffed section | move `.page` boundary; merge or split sections |
+| `FILL FAIL` / `page N: fill NN%` < 40 | spill page or overstuffed section | move `.page` boundary; merge or split sections (`--allow-low-fill` only for placeholder templates) |
+| `BLANK FAIL` (< 5%) | trailing empty `.page` or stray break | check last `.page` has content; remove stray breaks |
 | page count > expected | something overflowed | find the page pair (full page + tiny page) and rebalance |
-| `FONT FAIL: simple-font CJK` | CJK text embedded as WinAnsi simple font → garbles in Adobe/WPS | run `setup_env.py` (downloads fonts), rebuild via `make_pdf.py`; never ship a PDF failing this |
+| `FONT FAIL: simple-font CJK` | CJK text span carried by non-composite / non-embedded font | run `setup_env.py` (downloads fonts), rebuild via `make_pdf.py`; never ship a PDF failing this |
 | text extraction empty | raster-only PDF (screenshot pipeline used by mistake) | re-render via the bundled scripts |
-| blank pages | trailing empty `.page` or stray `page-break` | check last `.page` has content; remove stray breaks |
 
 Iterate render→check until: expected page count, every page 40–100% fill, font check
 pass, no blank pages. Two iterations is typical; four is the historical max.
@@ -85,7 +92,7 @@ pass, no blank pages. Two iterations is typical; four is the historical max.
 If the harness has vision, render previews and inspect:
 
 ```bash
-python3 "$SKILL_DIR/scripts/check_pdf.py" booklet.pdf --pngs previews   # needs pymupdf
+python3 <skill-dir>/scripts/check_pdf.py booklet.pdf --pngs previews
 ```
 
 Check page 1 (cover: hero/kicker/footer placement), one Fix page (vertical math

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""convert_images.py — cross-platform homework photo ingestion (HEIC/JPG → normalized JPG).
+"""convert_images.py — cross-platform homework photo ingestion (HEIC/JPG/PNG → normalized JPG).
 
-Pipeline: decode (pillow-heif for HEIC/HEIF, Pillow otherwise) → resize long edge
-to ≤2000px (thumbnail, preserves aspect) → save JPEG quality 85. If Pillow /
-pillow-heif are missing, falls back to ImageMagick (`magick`/`convert`) when
-installed; otherwise prints install hints and exits 1.
+Pipeline: decode (pillow-heif for HEIC/HEIF, Pillow otherwise) → apply EXIF
+orientation → resize long edge to ≤2000px (thumbnail, preserves aspect) → save
+JPEG quality 85. Colliding output stems (e.g., two folders with page1.jpg) are
+disambiguated with _2, _3 suffixes instead of overwriting.
 
 Usage:
     python3 scripts/convert_images.py -o work photo1.HEIC photo2.HEIC ...
@@ -20,7 +20,7 @@ QUALITY = 85
 
 
 def pillow_route(src, dst):
-    from PIL import Image
+    from PIL import Image, ImageOps
     low = src.lower()
     if low.endswith((".heic", ".heif", ".hif")):
         try:
@@ -29,7 +29,7 @@ def pillow_route(src, dst):
             return "no-pillow-heif"
         register_heif_opener()
     with Image.open(src) as im:
-        im = im.convert("RGB")
+        im = ImageOps.exif_transpose(im).convert("RGB")
         im.thumbnail((MAX_EDGE, MAX_EDGE))  # never upscales, keeps aspect
         im.save(dst, "JPEG", quality=QUALITY)
     return "ok"
@@ -42,9 +42,19 @@ def magick_route(src, dst):
     cmd = [exe, src]
     if exe.endswith("magick"):
         cmd.append("convert")
-    cmd += ["-resize", f"{MAX_EDGE}x{MAX_EDGE}>", "-quality", str(QUALITY), dst]
+    cmd += ["-auto-orient", "-resize", f"{MAX_EDGE}x{MAX_EDGE}>", "-quality", str(QUALITY), dst]
     subprocess.run(cmd, check=True, capture_output=True)
     return "ok"
+
+
+def unique_dst(outdir, stem, used):
+    candidate = stem
+    idx = 2
+    while candidate.lower() in used:
+        candidate = f"{stem}_{idx}"
+        idx += 1
+    used.add(candidate.lower())
+    return os.path.join(outdir, candidate + ".jpg"), candidate != stem
 
 
 def main():
@@ -66,13 +76,14 @@ def main():
 
     os.makedirs(outdir, exist_ok=True)
     ok_count, skipped = 0, 0
+    used_stems = set()
     for src in files:
         if not os.path.exists(src):
             print(f"  skip (not found): {src}")
             skipped += 1
             continue
         stem = os.path.splitext(os.path.basename(src))[0]
-        dst = os.path.join(outdir, stem + ".jpg")
+        dst, renamed = unique_dst(outdir, stem, used_stems)
         try:
             res = pillow_route(src, dst)
             if res == "no-pillow-heif" and src.lower().endswith((".heic", ".heif", ".hif")):
@@ -86,7 +97,8 @@ def main():
                 print(f"  FAIL {src}: {res}")
                 skipped += 1
                 continue
-            print(f"  ok: {src} -> {dst} ({os.path.getsize(dst)//1024} KB)")
+            note = " (renamed to avoid collision)" if renamed else ""
+            print(f"  ok: {src} -> {dst} ({os.path.getsize(dst)//1024} KB){note}")
             ok_count += 1
         except Exception as e:
             print(f"  FAIL {src}: {e}")

@@ -7,8 +7,8 @@ description: >-
   graded homework, quiz, or test and asks for 错题分析, 错题讲解, homework error analysis,
   wrong-answer review, knowledge point extraction, similar practice problems, or a
   review/practice PDF generated from graded work. Works for any subject (math,
-  language arts, science); output defaults to English for the child plus a Chinese
-  parent summary page.
+  language arts, science); kid-facing pages mirror the source worksheet language by
+  default, plus a Chinese parent summary page.
 ---
 
 # Homework Review — graded work → explanation + practice PDF
@@ -34,7 +34,8 @@ The HTML→PDF template and scripts are bundled in this skill — no external pl
    its own final page, never sharing a page with questions.
 4. **Tone:** written TO the child ("you"), encouraging, grade-appropriate vocabulary,
    celebrate what went right before fixing what went wrong. The parent summary page
-   (Chinese) sits just before the answer key.
+   (Chinese) sits just before the answer key. Keep generated HTML/PDFs free of color
+   emoji (use plain-text symbols `★`, `✔`, `✗` and CSS badges).
 5. **Memory records, never intervenes.** Every session reads and updates the
    learning-profile memory file (`references/memory-protocol.md` has the format),
    but the memory must NEVER change booklet content on its own: do not add review
@@ -52,8 +53,9 @@ The HTML→PDF template and scripts are bundled in this skill — no external pl
 ### Phase 0 — Intake
 
 **Read the memory file first** (default `~/.homework-review/memory.md`, or
-`$HR_MEMORY`; see `references/memory-protocol.md`): know what the child has
-studied and missed before — background only, it must not alter booklet content.
+`$HR_MEMORY`; for multi-child households use `~/.homework-review/<child>/memory.md`,
+see `references/memory-protocol.md`): know what the child has studied and missed
+before — background only, it must not alter booklet content.
 
 **Subject confirmation gate (mandatory first).** Before analyzing anything in
 bulk, look at ONE representative page and declare: subject (math / language arts /
@@ -65,64 +67,49 @@ silently corrupts every later phase (a grammar worksheet was once fully
 misread as multiplication homework).
 
 Confirm from the user's message and the images: subject, grade level, source
-(textbook/worksheet name if visible), visible score. Note the child's school language
-for the original questions (usually English) — keep original question text verbatim
-(translated paraphrase only as an aid if the user asks). Default output: English
-kid-facing workbook + one Chinese parent page + English answer key.
+(textbook/worksheet name if visible), visible score. Note the worksheet language:
+keep original question text verbatim (translated paraphrase only as an aid if the
+user asks). Default output: kid-facing workbook and answer key mirror the source
+worksheet's language (English for English worksheets, Chinese for Chinese ones) +
+one Chinese parent summary page (unless requested otherwise).
 
 ### Phase 1 — Image ingestion
 
+**Session working directory (keep git repos clean):** put `work/` and intermediate
+HTML/PDF files in a temp directory outside any git repo — `/tmp/agy/homework-review/<session>/`
+in Antigravity (`agy`), `/tmp/opencode/homework-review/<session>/` in OpenCode, or
+a scratch temp folder elsewhere. Writing `work/booklet.html` inside a git workspace
+pollutes the repo and can trigger OpenCode's `review-gate` plugin.
+
 iPhone photos usually arrive as HEIC. Treat ANY non-JPG/PNG input as un-viewable
-until proven otherwise (harnesses pass such files as raw binary attachments) and
-convert to JPG locally FIRST, before any analysis.
+until proven otherwise and convert to JPG locally FIRST, before any analysis. If
+photos arrive via chat compressed (e.g., Telegram album compression to ~1280px), ask
+the user to resend original files ("send as file") before trusting Pass 3 on tiny
+digits or dense arrays.
 
-**First try** the system converter, one shot per directory — but never block the
-session on it: if the binary is missing or errors, fall through immediately (the
-bundled converter below needs zero installs). Ubuntu package, for next time:
-`sudo apt install libheif-examples`.
-
-```bash
-for f in *.HEIC *.heic; do heif-convert "$f" "${f%.*}.jpg"; done
-```
-
-This command ran in the field 2026-10-01 and failed on all files with
-`Unsupported codec` — system libheif missing the HEVC decoder plugin. The Ubuntu
-fix is `sudo apt install libheif-plugin-libde265` (decoder mechanism verified
-2026-10-01 via a locally extracted plugin; the system-wide install was not yet
-run and needs the user's password — suggest it for next time, do not wait).
-
-**Always finish with the bundled cross-platform converter** (Windows: `python`,
-macOS/Linux: `python3`) — it produces the canonical working set: long edge
-≤2000px, quality 85, in `work/`. It decodes HEIC itself (Pillow + pillow-heif,
-`pip install pillow pillow-heif`, prebuilt wheels on Windows/macOS/Linux), so it
-fully covers a heif-convert failure; feed it the heif-convert JPGs if they
-exist, otherwise the originals — never both:
+Run the bundled cross-platform converter (Windows: `python`, macOS/Linux: `python3`;
+substitute `<skill-dir>` with the literal directory path of this `SKILL.md` — avoid
+shell `$VAR` expansion). It decodes HEIC via `pillow-heif`, applies EXIF orientation,
+disambiguates duplicate filenames, and writes normalized JPGs (long edge ≤2000px,
+quality 85) into `<work-dir>/`:
 
 ```bash
-python3 "$SKILL_DIR/scripts/convert_images.py" -o work <source-images...>
+python3 <skill-dir>/scripts/convert_images.py -o <work-dir> <source-images...>
 ```
 
-It falls back to ImageMagick if Pillow is unavailable. Photos already in JPG
-are simply resized, so full-res `heif-convert` output gets shrunk too. Every
-later phase (and every vision dispatch) uses the normalized files in `work/`
-only.
+Only if `pillow-heif` is missing and `convert_images.py` fails on HEIC on a desktop
+host with `libheif` installed, you may try `heif-convert` as a fallback and then feed
+those JPGs (never both) into `convert_images.py`. Every later phase and vision pass
+uses ONLY the normalized JPGs in `<work-dir>/`.
 
-**Vision fallback (field-tested 2026-10-01):** a successful local conversion does
-NOT mean the assistant can see the pictures. If Read returns only a CDN/text URL
-instead of rendering the image, and image-analysis MCP tools error on every
-input — including known-good public URLs, which proves the failure is
-server-side (in ZCode: the 4_5v tool answering `1210 图片输入格式/解析错误`) —
-stop probing image tools. Delegate the Phase 2 transcription passes to whichever
-subagent type in this harness can carry images in context (in ZCode:
-`documents:visual-judge` / `pdf:visual-judge`, whose Read renders JPG/PNG
-natively; with none available, ask the user to paste the images inline or switch
-to a vision-capable model). EMBED the pass-1/pass-2 prompt templates from
-`references/image-analysis.md` in each dispatch — subagents cannot read this
-skill folder. Pass 1 gets the normalized `work/` JPGs; for pass 2 crop suspect
-regions from the ORIGINAL files at full resolution with Pillow (ImageMagick's
-`convert` rides the same system libheif and fails on HEVC HEICs when the decoder
-plugin is missing) and hand the crops to another dispatch. The same agents
-double as the Phase 5 visual QA gate.
+**Vision and subagent path (`opencode` / `agy`):** both OpenCode (`glm-5.4` /
+`glm-5.3-flash` via `read`) and Antigravity (`read_file`) view JPG/PNG natively. If
+the active model cannot view images or you want an isolated fresh-eyes Pass 2 / visual
+QA check, run all conversion and Pass 3 crop scripts in the **main agent** first, then
+delegate read-only inspection to an image-capable subagent (`general` in OpenCode via
+`task`, or `research` / `self` in `agy`) passing **absolute image paths** and
+EMBEDDING the pass-1/pass-2 prompt templates from `references/image-analysis.md`
+(subagents may not be able to read this skill folder or run scripts).
 
 ### Phase 2 — Error identification (THE critical phase)
 
@@ -143,10 +130,8 @@ actually wrote **202** (partial products 200 + 32 both correct — the final add
 slipped). Four such errors existed; pass 1 auto-corrected all four.
 
 **Third look if still uncertain:** crop the suspect region from the ORIGINAL image at
-full resolution with Pillow (snippet in `references/image-analysis.md`; do NOT use
-ImageMagick `convert` on HEIC — it rides the same system libheif that may lack the
-HEVC decoder), and analyze the
-crop. Cross-check against any error-analysis sheet the student filled in (e.g., a
+full resolution using `<skill-dir>/scripts/crop_image.py` (see `references/image-analysis.md`),
+and analyze the crop. Cross-check against any error-analysis sheet the student filled in (e.g., a
 "Test Analysis" page with circled question numbers) and against the visible score
 (e.g., 22.5/28 implies 5.5 points lost — your error list must explain the deduction).
 
@@ -191,50 +176,51 @@ Read `references/content-design.md` for full rules. In brief:
 
 ### Phase 4 — Build the HTML
 
-Copy `assets/template.html` (it already contains the full CSS, page skeleton with
-section comments, and subject add-on blocks). Fill sections in place. Rules that keep
-the layout clean are in `references/layout-rules.md`; the ones that bite most often:
+Copy `assets/template.html` into `<work-dir>/booklet.html` (it already contains the
+full CSS, page skeleton with section comments, and subject add-on blocks). Fill
+sections in place. Rules that keep the layout clean are in `references/layout-rules.md`;
+the ones that bite most often:
 
 - Each `<div class="page">` holds ~one page of content; don't overstuff (fill target
   40–100% per page).
 - No em-dash (—) at a line start: prefer colons/commas mid-sentence.
-- Keep `page-break-inside: avoid` on `.q`, `.fix`, `.tip`, `.stats`, `tr` (already in CSS).
+- HTML-escape math inequalities (`a &lt; b`, `&gt;`), and keep `page-break-inside: avoid`
+  on `.q`, `.fix`, `.tip`, `.stats`, `tr` (already in CSS).
 - Redraw every source figure with the snippets in `references/figures.md` (inline
   SVG, generator for arrays; same structure as the worksheet; fresh numbers for
   practice analogs; counts re-verified in Python).
 
 ### Phase 5 — Render & QA loop
 
-One command does fonts→render→check (Windows: `python`, macOS/Linux: `python3`):
+One command does fonts→render→check (Windows: `python`, macOS/Linux: `python3`;
+substitute `<skill-dir>` with the literal path to this skill):
 
 ```bash
-python3 "$SKILL_DIR/scripts/make_pdf.py" work/booklet.html --output work/booklet.pdf
+python3 <skill-dir>/scripts/make_pdf.py <work-dir>/booklet.html --output <work-dir>/booklet.pdf
 ```
 
-`make_pdf.py` embeds the Noto Sans SC fonts into the HTML as base64 `@font-face`
-(solves the Chromium file:// font CORS block — no OS font installation needed on
-any platform), renders via Node+playwright with a system-browser fallback
-(Chrome/Edge/Chromium auto-discovered on Windows/macOS/Linux), then runs the QA
-gate. It prints per-page fill ratio, page count, and font embedding. Fix loop:
-fill < 40% or spill pages → move/split `.page` boundaries → re-render → re-check.
-The font check MUST pass (no simple-font CJK embedding) — a WinAnsi-embedded CJK
-font renders as garbage in Adobe/WPS even though it looks fine in lenient viewers.
+`make_pdf.py` embeds Noto Sans SC fonts into a temp render copy as base64 `@font-face`
+(no OS font installation needed, and failed runs leave no 41 MB `.render.html` behind),
+renders via Node+playwright (auto-discovering `@playwright/mcp` and `/opt/playwright`
+headless shells) with a browser fallback, then runs the QA gate (`pymupdf` primary, or
+`pypdf` + `pdftoppm` fallback). Fix loop: blank (`<5%`) or low-fill (`<40%`) pages fail
+the gate → move/split `.page` boundaries → re-render → re-check. The span-level CJK
+font check MUST pass (no simple-font CJK embedding).
 
-First use on a machine: `python3 "$SKILL_DIR/scripts/setup_env.py"` (downloads
-fonts to `assets/fonts/`, checks deps, prints per-OS install hints).
+First use on a machine: `python3 <skill-dir>/scripts/setup_env.py`.
 
-Optional final check: render pages to PNG (`check_pdf.py booklet.pdf --pngs previews`)
-and eyeball page 1–2 for layout collisions if you have native vision; if not, or as
-the independent gate, dispatch ONE visual-judge agent over all page PNGs (see the
-vision fallback in Phase 1) for a per-page pass/fail.
+Optional final check: render pages to PNG (`python3 <skill-dir>/scripts/check_pdf.py <work-dir>/booklet.pdf --pngs <work-dir>/previews`)
+and eyeball page 1–2 for layout collisions with `read` / `read_file` (or pass
+**absolute PNG paths** to a read-only subagent for a per-page visual pass/fail).
 
 ### Phase 6 — Deliver, archive & remember
 
 **Archive the deliverables** after the QA gate passes: move (or copy) the PDF and
-its HTML source into `~/homework-review/YYYY-MM-DD-<subject>/` (create the folder
-if needed; date = session date, subject = `math` / `language-arts` / etc.; multiple
-booklets from the same day share the folder). This is the child's learning
-record — report the archive path to the user as the primary PDF location.
+its HTML source into `$HR_ARCHIVE_DIR/YYYY-MM-DD-<subject>/` (default
+`~/homework-review/YYYY-MM-DD-<subject>/`, or `<child>/YYYY-MM-DD-<subject>/` when
+tracking multiple children; create the folder if needed). Report the archive path to
+the user as the primary PDF location (if delivering via Telegram, `tg-send` / `/tg`
+can also forward the PDF directly).
 
 **Update the memory file BEFORE reporting to the user** (protocol:
 `references/memory-protocol.md`): append the session log entry — including the
@@ -267,24 +253,20 @@ offer the targeted variant worksheet for whatever was missed.
 | `references/layout-rules.md` | Pagination, fill, punctuation, QA loop details. Read when building/fixing HTML. |
 | `assets/template.html` | The complete HTML/CSS template with section skeleton and subject add-ons. Copy it in Phase 4. |
 | `scripts/setup_env.py` | First-use setup: downloads fonts to `assets/fonts/`, checks Python deps + browser, per-OS hints. Cross-platform. |
-| `scripts/convert_images.py` | HEIC→JPG / resize via Pillow+pillow-heif (ImageMagick fallback). Cross-platform. |
-| `scripts/make_pdf.py` | One-command build: embed fonts (base64 @font-face) → render (Node/playwright, fallback system browser) → QA. |
-| `scripts/render_pdf.js` | Playwright renderer (primary path; auto-discovers Chrome/Edge on Win/macOS/Linux). |
-| `scripts/render_browser.py` | System-browser renderer fallback (Chrome/Edge/Chromium CLI). Cross-platform. |
-| `scripts/check_pdf.py` | PDF QA: page count, fill ratio, text sanity, font embedding. |
+| `scripts/convert_images.py` | HEIC/JPG/PNG → normalized JPG via Pillow+pillow-heif (EXIF-aware, collision-safe). |
+| `scripts/crop_image.py` | Full-resolution normalized-box cropper for Pass 3 inspection (EXIF-aware, HEIC-capable). |
+| `scripts/make_pdf.py` | One-command build: embed fonts (temp copy) → render (Node/playwright, fallback browser) → QA. |
+| `scripts/render_pdf.js` | Playwright renderer (resolves global/nested `@playwright/mcp` + `/opt/playwright` or system browsers). |
+| `scripts/render_browser.py` | Headless-browser fallback renderer (Chrome/Edge/Chromium or `/opt/playwright`, `/opt/puppeteer` shell). |
+| `scripts/check_pdf.py` | PDF QA (`pymupdf` or `pypdf`+`pdftoppm` fallback): blank/low-fill gate, text sanity, span-level CJK font gate. |
 
-## Environment requirements (Windows / macOS / Ubuntu all supported)
+## Environment requirements (Windows / macOS / Ubuntu / Paseo Docker)
 
-- Python 3.9+ with `pip install pillow pillow-heif pymupdf` (prebuilt wheels on all
-  three platforms; pymupdf optional — QA degrades gracefully without it)
-- Optional fast HEIC→JPG: libheif's `heif-convert` (`sudo apt install
-  libheif-examples` on Ubuntu; if it errors `Unsupported codec`, the
-  `libheif-plugin-libde265` package adds the missing HEVC decoder); when absent
-  or codec-blocked the bundled Pillow converter covers it — nothing to install
+- Python 3.9+ with `pillow` (`pillow-heif` for HEIC; `pymupdf` or `pypdf`+`pdftoppm` for full PDF QA).
+  In PEP 668 containers with `uv`: `uv pip install --system --break-system-packages pillow-heif pymupdf`.
+- Optional host fallback for HEIC: `heif-convert` (`libheif-examples` + `libheif-plugin-libde265`).
 - ONE renderer, auto-detected in this order:
-  1. Node.js + playwright (`npm i -g playwright && npx playwright install chromium`)
-  2. Any system Chromium browser — Chrome, Edge (preinstalled on Windows 10/11),
-     or Chromium. Nothing to install on a stock Windows or Mac machine.
-- Fonts: downloaded once by `setup_env.py` into `assets/fonts/` and embedded into
-  each PDF at build time (base64) — no OS-level font installation on any platform.
+  1. Node.js + playwright (including `@playwright/mcp`'s bundled `playwright`)
+  2. Any Chromium browser or headless shell — Chrome, Edge, Chromium, or `$PLAYWRIGHT_BROWSERS_PATH` / `$PUPPETEER_CACHE_DIR`
+- Fonts: bundled in `assets/fonts/` (or downloaded once by `setup_env.py`) and embedded into each PDF at build time (base64).
 - Run scripts with `python3` (macOS/Linux) or `python` / `py` (Windows).
