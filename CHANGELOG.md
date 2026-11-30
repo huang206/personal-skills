@@ -1,5 +1,37 @@
 # Changelog
 
+## v1.6.0 — 2026-11-30
+
+### tech-writing
+
+- Initial release: cross-harness technical writing and de-AI review skill
+  targeting Chinese-first (and English) system/architecture design docs (RFC,
+  ADR), research reports, incident postmortems, and Diataxis engineering docs
+  (Tutorial, How-to, Reference, Explanation, README).
+- Two-pass separation: Pass 1 structures and drafts using document blueprints
+  and `ruanyf/document-style-guide` / Strunk clarity rules; Pass 2 runs a
+  fact-frozen de-AI tightening audit adapted from `Humanizer-zh`, `humanizer`,
+  and `stop-slop`, without injecting casual or bloggy filler. Long documents
+  hand Pass 2 to a fresh subagent when the harness supports it.
+- Technical content preservation red line: blocks edits to code, flags, config
+  keys, error strings, version numbers, and certainty qualifiers; Pass 2 removes
+  or rephrases but never adds facts. Missing evidence gets `[待补充: ...]`,
+  agent-proposed alternatives or risks get `[待确认]`, and every placeholder is
+  listed in the delivery note.
+- Quality gate: Mode A scores five dimensions (pass >= 40/50, each >= 7); Mode B
+  skips Structure (pass >= 32/40). Deductions caused only by missing material
+  are reported as gaps instead of being "fixed" by invention.
+- `scripts/lint.py` (stdlib only): flags emoji, high-confidence AI phrases,
+  CJK-Latin spacing, half-width punctuation after Chinese, malformed ellipsis,
+  skipped headings (errors) plus context-dependent phrases, sentences over 40
+  units, stacked transitions, and inconsistent number spacing (warnings); lists
+  placeholders; supports `<!-- lint-ignore-start/end -->`.
+- Style anchors use only facts present in each Before text, so the examples
+  model the red line instead of contradicting it.
+- Progressive-disclosure layout: concise `SKILL.md` entrypoint plus on-demand
+  references (`references/doc-blueprints.md`, `references/style-zh-en.md`,
+  `references/de-ai-review.md`) and Chinese `tech-writing/README.md`.
+
 ## v1.5.1 — 2026-10-01
 
 ### homework-review

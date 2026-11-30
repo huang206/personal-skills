@@ -34,3 +34,21 @@ committed for offline use. A slim clone without them still works —
 **Learning-profile memory** lives OUTSIDE this repo at
 `~/.homework-review/memory.md` (survives skill reinstalls; override with
 `$HR_MEMORY`). Back it up separately if desired.
+
+### tech-writing
+
+面向技术文档、系统与架构设计（RFC / ADR）、技术调研报告和故障复盘的起草与去 AI 味
+审校 Skill，以中文为主兼顾英文。起草（Pass 1）和只改表达、不改事实的审校（Pass 2）
+分两遍执行，保持克制、中性、信息密度高的工程语体。规则为纯 Markdown，附带的检查脚本
+`scripts/lint.py` 只依赖 Python 3 标准库。
+
+- 文档说明：参见 `tech-writing/README.md`
+
+**安装（两种方式选一种，同时使用会出现两个同名 Skill）：**
+
+```bash
+# 方式一：同步到跨工具目录（agy 能发现该目录时也用这种方式）
+rsync -av --delete ~/work/personal-skills/tech-writing/ ~/.agents/skills/tech-writing/
+# 方式二：仅当 agy 不读取 ~/.agents/skills/ 时，软链接到 agy 全局目录
+ln -s ~/work/personal-skills/tech-writing ~/.gemini/config/skills/tech-writing
+```
