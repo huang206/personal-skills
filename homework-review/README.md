@@ -47,14 +47,14 @@ homework-review/
 
 ### OpenCode + Antigravity (Paseo Docker)
 
-Mount once from this repository without duplicating the 31 MB fonts:
+Run `./install.sh --prune-dupes` from the `personal-skills` repo root to symlink
+`homework-review` (alongside all other portable skills) into `~/.agents/skills/` —
+discovered natively by both `opencode` and `agy` without duplicating the 31 MB fonts
+or creating duplicate entries in `~/.config/opencode/skills/` or `~/.gemini/config/skills/`.
 
-1. Symlink into OpenCode's skills dir:
-   `ln -s /workspace/personal-skills/homework-review /workspace/opencode-config/skills/homework-review`
-2. Add `homework-review` to `SHARED_SKILLS` in `agy-config/install.sh` and re-run `./install.sh`
-   (links into `~/.gemini/config/skills/` — do not also copy to `~/.agents/skills/` if using that script, or `agy` will discover two copies).
-3. In Paseo Docker, ensure `pillow-heif` and `pymupdf` are installed in the image (`uv pip install --system --break-system-packages pillow-heif pymupdf`). Playwright and `chrome-headless-shell` from `playwright-mcp` (`/opt/playwright`) and `pypdf` + `pdftoppm` QA fallback are auto-detected out of the box.
-4. Set `HR_ARCHIVE_DIR` if you want PDFs archived under a workspace-shared path (e.g. `/workspace/homework-archive`) instead of `~/homework-review`. If sending photos via Telegram, upload them **as files** (uncompressed original resolution).
+Notes for Paseo Docker:
+- Ensure `pillow-heif` and `pymupdf` are installed in the image (`uv pip install --system --break-system-packages pillow-heif pymupdf`). Playwright and `chrome-headless-shell` from `playwright-mcp` (`/opt/playwright`) and `pypdf` + `pdftoppm` QA fallback are auto-detected out of the box.
+- Set `HR_ARCHIVE_DIR` if you want PDFs archived under a workspace-shared path (e.g. `/workspace/homework-archive`) instead of `~/homework-review`. If sending photos via Telegram, upload them **as files** (uncompressed original resolution).
 
 ### ZCode / Claude Code / generic harnesses
 

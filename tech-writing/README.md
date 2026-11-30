@@ -54,26 +54,22 @@ python3 ~/.agents/skills/tech-writing/scripts/lint.py docs/design.md --strict   
 
 ## 安装
 
-规则为纯 Markdown；检查脚本只依赖 Python 3 标准库。以下两种方式选一种，同时使用会出现两个同名 Skill。
+规则为纯 Markdown；检查脚本只依赖 Python 3 标准库。
 
-### 方式一：同步到 `~/.agents/skills/`（ZCode / Claude Code / Codex，以及能发现该目录的 agy）
+### OpenCode / Antigravity（agy）/ ZCode / Claude Code / Codex（统一目录）
+
+在 `personal-skills` 仓库根目录执行 `./install.sh --prune-dupes`，会将 `tech-writing`
+软链到跨工具原生目录 `~/.agents/skills/tech-writing`（由 `opencode`、`agy` 与各类
+主流 Harness 自动发现，无需重复拷贝）：
 
 ```bash
-rsync -av --delete ~/work/personal-skills/tech-writing/ ~/.agents/skills/tech-writing/
+./install.sh --prune-dupes
 ```
 
-Windows PowerShell：
+Windows PowerShell（若未使用 WSL）：
 
 ```powershell
 Copy-Item -Recurse -Force $env:USERPROFILE\work\personal-skills\tech-writing $env:USERPROFILE\.agents\skills\
-```
-
-### 方式二：软链接到 agy 全局目录
-
-仅当你的 agy 不读取 `~/.agents/skills/` 时使用（可先确认该目录下已有的 Skill 是否出现在 agy 的可用列表中）：
-
-```bash
-ln -s ~/work/personal-skills/tech-writing ~/.gemini/config/skills/tech-writing
 ```
 
 ### CherryStudio 等不支持 SKILL.md 的工具

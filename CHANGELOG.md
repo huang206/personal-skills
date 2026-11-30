@@ -1,5 +1,24 @@
 # Changelog
 
+## v2.0.0 — 2026-11-30
+
+### Repository (Portable Skills Hub)
+
+- Converted `personal-skills` into the single source of truth for cross-harness
+  portable skills discovered via `~/.agents/skills/` (shared natively by
+  `opencode`, `agy`, ZCode, Claude Code, and Codex).
+- Migrated 19 general-purpose skills from `opencode-config/skills/`:
+  `docx`, `pptx`, `xlsx`, `pdf` (preserving the Chinese `rapidocr` patch),
+  `design-doc-mermaid`, `guizang-ppt-skill`, `gcloud`, and 12 `docker-*` skills
+  (21 portable skills total alongside `homework-review` and `tech-writing`).
+- Added idempotent root `install.sh` (supports `--target`, `--prune-dupes`,
+  `--dry-run`, `--unlink`) and `scripts/validate_skills.py` (stdlib-only
+  validator checking YAML frontmatter, relative links, host paths, Python syntax,
+  and emoji rules across all skills).
+- Updated root `README.md` (Chinese skill catalog and portable-skill authoring
+  guidelines) and aligned `homework-review/README.md` and `tech-writing/README.md`
+  with `~/.agents/skills/` discovery.
+
 ## v1.7.0 — 2026-11-30
 
 ### homework-review
