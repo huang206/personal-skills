@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### managing-google-workspace
+
+- Migrated `managing-google-workspace` from `opencode-config/skills/` into `personal-skills` for shared discovery via `~/.agents/skills/`.
+- Adapted `SKILL.md`, `references/server-options.md`, and `references/docs-layout-workflow.md` for both `opencode` and `agy` (`call_mcp_tool` / lazy schema lookup, tool availability & permission guards, `workspace-mcp` env inheritance in `agy`, and removal of Claude-only config paths).
+- Linked `references/docs-layout-workflow.md` from `SKILL.md` under Google Docs references.
+
 ## v2.0.0 — 2026-11-30
 
 ### Repository (Portable Skills Hub)

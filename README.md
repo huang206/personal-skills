@@ -2,7 +2,7 @@
 
 本仓库提供跨 Agent Harness 的可移植个人技能（`SKILL.md` 格式）。各技能统一软链至 `~/.agents/skills/` 目录。软链后由 `opencode`、Antigravity（`agy`）、Claude Code、ZCode 和 Codex 自动发现与复用。
 
-与特定工具强耦合的扩展保留在各自配置仓库，不纳入本仓库。依赖专属子代理权限或自定义斜杠命令编排的 `/commit`、`/critic`、`/issue` 不在其中。依赖 `opencode` `workspace-mcp` 权限策略的 `managing-google-workspace` 同样留在各自配置仓库。
+与特定工具强耦合的扩展保留在各自配置仓库，不纳入本仓库。依赖专属子代理权限或自定义斜杠命令编排的 `/commit`、`/critic`、`/issue` 不在其中。`managing-google-workspace` 已从 `opencode-config` 迁入并完成 `opencode` / `agy` 双端适配。
 
 ## 环境要求
 
@@ -66,7 +66,7 @@ personal-skills/
     └── tests/                   # 可选，自检脚本
 ```
 
-## 技能目录（共 21 个）
+## 技能目录（共 22 个）
 
 ### 自研技能（2 个）
 
@@ -108,11 +108,12 @@ personal-skills/
 | `docker-sandboxes-kits` | 编写、组合与发布 Docker Sandboxes v3 Kit（`workload` / `mixin`），配合 `kit-tck` 校验。 | [SKILL](docker-sandboxes-kits/SKILL.md) |
 | `docker-sandboxes-network-credentials` | 通过 `sbx policy` 与 `sbx secret` 配置沙箱出站网络策略与凭据注入。 | [SKILL](docker-sandboxes-network-credentials/SKILL.md) |
 
-### 云工具（1 个）
+### 云工具与 Workspace（2 个）
 
 | 技能 | 说明 | 文档入口 |
 | :--- | :--- | :--- |
 | `gcloud` | Google Cloud CLI（`gcloud`）命令语法校验、操作安全护栏、输出精简与属性归因约定。 | [SKILL](gcloud/SKILL.md) |
+| `managing-google-workspace` | Google Workspace（Drive、Docs、Sheets、Slides、Gmail、Calendar 等 12 项服务）MCP 工具路由与参数参考，适配 `opencode` 与 `agy`（配合 `workspace-mcp` 使用）。 | [SKILL](managing-google-workspace/SKILL.md) |
 
 ## 新增技能约定
 
