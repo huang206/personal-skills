@@ -1,65 +1,134 @@
 # personal-skills
 
-跨 Agent Harness 的可移植个人技能仓库（Portable `SKILL.md` 格式），统一通过 `~/.agents/skills/` 被 `opencode`、Antigravity（`agy`）、Claude Code、ZCode 和 Codex 自动发现与复用。
+本仓库提供跨 Agent Harness 的可移植个人技能（`SKILL.md` 格式）。各技能统一软链至 `~/.agents/skills/` 目录。软链后由 `opencode`、Antigravity（`agy`）、Claude Code、ZCode 和 Codex 自动发现与复用。
 
-特定工具强耦合的扩展（例如依赖专属子代理权限或自定义斜杠命令编排的 `/commit`、`/critic`、`/issue`、以及依赖 `opencode` `workspace-mcp` 权限策略的 `managing-google-workspace`）保留在各自配置仓库，不放入本仓库。
+与特定工具强耦合的扩展保留在各自配置仓库，不纳入本仓库。依赖专属子代理权限或自定义斜杠命令编排的 `/commit`、`/critic`、`/issue` 不在其中。依赖 `opencode` `workspace-mcp` 权限策略的 `managing-google-workspace` 同样留在各自配置仓库。
 
-## 安装与校验
+## 环境要求
 
-### 一键软链到 `~/.agents/skills/`（Linux / macOS / Paseo Docker）
+| 组件 | 依赖 | 适用环境 |
+| :--- | :--- | :--- |
+| 安装脚本（`install.sh`） | Bash | Linux、macOS、WSL 与 Paseo Docker |
+| 统一校验脚本（`scripts/validate_skills.py`） | Python 3（仅标准库） | 跨平台 |
+| 单个技能运行环境 | 按需安装 | 见对应 `README.md` 或 `SKILL.md` |
+
+未使用 WSL 的 Windows 环境无需运行 `install.sh`。
+
+## 快速开始
+
+### 安装技能软链
+
+在仓库根目录执行 `./install.sh`，将仓库内全部含 `<skill>/SKILL.md` 的目录软链到 `~/.agents/skills/`：
 
 ```bash
-./install.sh                # 将仓库内所有技能软链到 ~/.agents/skills/
+./install.sh                # 软链全部技能到 ~/.agents/skills/
 ./install.sh --prune-dupes  # 同时清理 ~/.config/opencode/skills 与 ~/.gemini/config/skills 中的同名重复软链
-./install.sh --dry-run      # 仅预览，不改动文件系统
-./install.sh --unlink       # 卸载指向本仓库的软链
+./install.sh --target DIR   # 指定目标目录（也可用 TARGET_DIR 环境变量覆盖）
+./install.sh --dry-run      # 仅预览计划操作，不改动文件系统
+./install.sh --unlink       # 移除目标目录中指向本仓库的软链
 ```
 
-Windows PowerShell（若未使用 WSL）：将目标技能目录复制到 `%USERPROFILE%\.agents\skills\`。
+目标路径若已有其他文件、目录或指向他处的软链，脚本会先备份为 `<dst>.bak.<YYYYMMDDHHMMSS>` 再创建软链。
 
-### 统一结构与规范校验
+未使用 WSL 的 Windows 环境可在 PowerShell 中将目标技能目录复制到 `%USERPROFILE%\.agents\skills\`。
+
+### 校验结构与规范
+
+运行统一校验脚本，确认所有技能符合可移植格式：
 
 ```bash
 python3 scripts/validate_skills.py
 ```
 
-自动检查每个 `<skill>/SKILL.md` 的 YAML frontmatter（`name` 与目录名一致、`description` 非空）、相对链接有效性与 Python 脚本语法。
+脚本按技能目录检查以下 5 项内容：
+
+1. YAML frontmatter 合法性：`name` 为小写连字符格式且与目录名一致，`description` 非空。
+2. 路径可移植性：`SKILL.md` 正文不含宿主机绝对路径（允许沙箱路径 `/home/agent`）。
+3. 本地链接有效性：`SKILL.md` 正文中的相对路径链接在磁盘上存在。
+4. 脚本语法正确性：仓库内全部 `.py` 文件可通过 `py_compile` 编译。
+5. 符号与纯文本约束：`homework-review` 禁用彩色 emoji，`tech-writing` 禁用 emoji 与装饰符号。
+
+## 目录结构
+
+```text
+personal-skills/
+├── install.sh                   # 幂等安装、备份、去重与卸载脚本
+├── scripts/
+│   └── validate_skills.py       # 仅依赖 Python 3 标准库的统一校验脚本
+├── CHANGELOG.md                 # 版本变更记录
+├── LICENSE                      # MIT 许可证
+└── <skill-name>/                # 单个技能目录
+    ├── SKILL.md                 # 技能入口与 YAML frontmatter
+    ├── README.md                # 可选，面向人的说明文档
+    ├── references/              # 可选，按需读取的参考资料
+    ├── scripts/                 # 可选，辅助脚本
+    ├── assets/                  # 可选，静态模板与字体资源
+    └── tests/                   # 可选，自检脚本
+```
 
 ## 技能目录（共 21 个）
 
-### 自研技能
+### 自研技能（2 个）
 
-- **`homework-review`**：拍照批改后的作业/试卷解析与错题巩固 PDF 生成（反幻觉双遍转录、Python 算术验算、SVG 图形重绘、离线 Noto Sans SC 字体内嵌、`pymupdf` / `pypdf+pdftoppm` 版面 QA 与跨会话学情档案）。支持 Windows / macOS / Ubuntu / Paseo Docker（`opencode`、`agy`、ZCode、Claude Code）。详情见 `homework-review/README.md`；持久化学习档案与归档输出位于 `~/.homework-review/memory.md`（`$HR_MEMORY`）与 `~/homework-review/`（`$HR_ARCHIVE_DIR`）。
-- **`tech-writing`**：面向技术文档、系统与架构设计（RFC / ADR）、技术调研报告与故障复盘的起草与去 AI 味审校（中文为主兼顾英文，Pass 1 结构起草 + Pass 2 锁事实审校，附带仅依赖 Python 3 标准库的 `scripts/lint.py`）。详情见 `tech-writing/README.md`。
+| 技能 | 说明 | 文档入口 |
+| :--- | :--- | :--- |
+| `homework-review` | 解析已批改作业与试卷错题，并生成巩固 PDF。支持双遍转录、Python 算术验算、SVG 图形重绘、离线 Noto Sans SC 字体内嵌与版面 QA。学情档案位于 `~/.homework-review/memory.md`（`HR_MEMORY`）；归档输出位于 `~/homework-review/`（`HR_ARCHIVE_DIR`）。 | [README](homework-review/README.md) / [SKILL](homework-review/SKILL.md) |
+| `tech-writing` | 工程文档起草与去 AI 味审校，以中文为主、兼顾英文。覆盖 RFC / ADR、调研报告、故障复盘与 Diataxis 文档。采用两遍分离流程，附仅依赖 Python 3 标准库的 `scripts/lint.py`。 | [README](tech-writing/README.md) / [SKILL](tech-writing/SKILL.md) |
 
 ### 办公文档（4 个）
 
-- **`docx`**：Word 文档（`.docx` / `.dotx`）创建、读取、排版与批注/修订处理。
-- **`pptx`**：PowerPoint 演示文稿（`.pptx` / `.potx`）生成、拆分与版面检查。
-- **`xlsx`**：电子表格（`.xlsx` / `.xlsm` / `.csv` / `.tsv`）公式计算、清洗与图表生成。
-- **`pdf`**：PDF 合并、拆分、表单填写、文本/表格提取及扫描件 OCR（已适配中文 `rapidocr` 路径）。
+| 技能 | 说明 | 文档入口 |
+| :--- | :--- | :--- |
+| `docx` | Word 文档（`.docx` / `.dotx`）创建、读取、编辑、批注与修订。 | [SKILL](docx/SKILL.md) |
+| `pptx` | PowerPoint 演示文稿（`.pptx` / `.potx`）生成、拆分、编辑与缩略图检查。 | [SKILL](pptx/SKILL.md) |
+| `xlsx` | 电子表格（`.xlsx` / `.xlsm` / `.xltx` / `.csv` / `.tsv`）公式计算、数据清洗与图表编辑。 | [SKILL](xlsx/SKILL.md) |
+| `pdf` | PDF 合并、拆分、表单填写、文本与表格提取及扫描件 OCR，已适配中文 `rapidocr_onnxruntime` 路径。 | [SKILL](pdf/SKILL.md) |
 
 ### 图表与网页演示（2 个）
 
-- **`design-doc-mermaid`**：从源码或设计文本生成 Mermaid 图表与架构设计文档（`extract_mermaid.py` / `mermaid_to_image.py`）。
-- **`guizang-ppt-skill`**：生成横向翻页单文件 HTML 网页 PPT（含电子杂志与瑞士国际主义两套主题及演讲者视图）。
+| 技能 | 说明 | 文档入口 |
+| :--- | :--- | :--- |
+| `design-doc-mermaid` | 从源码或设计文本生成 Mermaid 图表与架构设计文档，含图表提取与转图脚本。 | [README](design-doc-mermaid/README.md) / [SKILL](design-doc-mermaid/SKILL.md) |
+| `guizang-ppt-skill` | 生成横向翻页单文件 HTML 网页 PPT，提供电子杂志与瑞士国际主义两套主题及演讲者模式。 | [README](guizang-ppt-skill/README.md) / [SKILL](guizang-ppt-skill/SKILL.md) |
 
 ### Docker 与沙箱（12 个）
 
-- `docker-docs`、`docker-project-foundations`、`docker-build-strategies`、`docker-compose-patterns`
-- `docker-agent-config`、`docker-agent-run`、`docker-agent-deploy`
-- `docker-sandboxes-env`、`docker-sandboxes-kits`、`docker-sandboxes-lifecycle`、`docker-sandboxes-network-credentials`
-- `docker-destructive-guardrails`
+| 技能 | 说明 | 文档入口 |
+| :--- | :--- | :--- |
+| `docker-docs` | 查询最新官方 Docker 文档并附来源链接。优先调用 `search_docker_docs` MCP，不可用时回退至 `docs.docker.com/llms.txt`。 | [SKILL](docker-docs/SKILL.md) |
+| `docker-project-foundations` | 项目容器化初始化，涵盖 `Dockerfile`、`compose.yaml` 与 `.dockerignore` 编写。 | [SKILL](docker-project-foundations/SKILL.md) |
+| `docker-build-strategies` | 优化与加固 `Dockerfile`，涵盖多阶段构建、层缓存、非 root 用户与镜像瘦身。 | [SKILL](docker-build-strategies/SKILL.md) |
+| `docker-compose-patterns` | 编写与调试 Docker Compose v2 配置，涵盖健康检查、依赖顺序、卷、网络与开发环境覆盖。 | [SKILL](docker-compose-patterns/SKILL.md) |
+| `docker-destructive-guardrails` | Docker 破坏性命令安全护栏，执行删除或清理前明确说明影响范围并获取确认。 | [SKILL](docker-destructive-guardrails/SKILL.md) |
+| `docker-agent-config` | 编写 Docker Agent（`cagent`）的 `agent.yaml` 配置，涵盖模型、工具集与多代理团队。 | [SKILL](docker-agent-config/SKILL.md) |
+| `docker-agent-run` | 使用 `docker agent run` 运行代理，涵盖安全模式、`--sandbox` 隔离、`--worktree` 与故障排查。 | [SKILL](docker-agent-run/SKILL.md) |
+| `docker-agent-deploy` | 将 Docker Agent 暴露为 MCP / HTTP / A2A / ACP 服务。支持通过 OCI 仓库分发，或运行 `docker agent eval` 评测。 | [SKILL](docker-agent-deploy/SKILL.md) |
+| `docker-sandboxes-lifecycle` | 使用独立 `sbx` CLI 管理微虚拟机沙箱的创建、运行、重连、文件复制、端口与清理。 | [SKILL](docker-sandboxes-lifecycle/SKILL.md) |
+| `docker-sandboxes-env` | 编写并运行声明式 `sbxenv.yaml` 沙箱环境配置与宿主机生命周期命令。 | [SKILL](docker-sandboxes-env/SKILL.md) |
+| `docker-sandboxes-kits` | 编写、组合与发布 Docker Sandboxes v3 Kit（`workload` / `mixin`），配合 `kit-tck` 校验。 | [SKILL](docker-sandboxes-kits/SKILL.md) |
+| `docker-sandboxes-network-credentials` | 通过 `sbx policy` 与 `sbx secret` 配置沙箱出站网络策略与凭据注入。 | [SKILL](docker-sandboxes-network-credentials/SKILL.md) |
 
 ### 云工具（1 个）
 
-- **`gcloud`**：Google Cloud CLI（`gcloud`）命令参考、操作规范与属性归因约定。
+| 技能 | 说明 | 文档入口 |
+| :--- | :--- | :--- |
+| `gcloud` | Google Cloud CLI（`gcloud`）命令语法校验、操作安全护栏、输出精简与属性归因约定。 | [SKILL](gcloud/SKILL.md) |
 
-## Portable Skill 编写规范（新增技能约定）
+## 新增技能约定
 
-1. **标准布局**：每个技能目录为 `<skill-name>/SKILL.md`（frontmatter `name` 必须与目录名完全一致），大体量参考放 `references/`，辅助脚本放 `scripts/`，静态模板放 `assets/`，自检放 `tests/selftest.py`。
-2. **禁止未定义环境变量与内联 heredoc**：在 `SKILL.md` 中用字面占位 `<skill-dir>/scripts/...` 代替 `$SKILL_DIR`，避免复杂多行 `python3 - <<'EOF'`，方便 `opencode` 与 `agy` 按命令前缀放行。
-3. **双端动作描述**：涉及读文件/看图或派发子代理时同时兼容 `opencode`（`read`、`task`）与 `agy`（`read_file`、`invoke_subagent`），并要求传递**绝对文件路径**。
-4. **脚本只放主代理执行**：在无 user namespaces 的容器中，`agy` 只读子代理沙箱无法执行 Shell；构建、裁剪与渲染脚本统一在主代理运行。
-5. **临时产物进 `/tmp/`**：会话中间文件放到 `/tmp/opencode/` 或 `/tmp/agy/`（或 `$TMPDIR`），不要写进当前代码仓库，避免误触发 `opencode` 的 `review-gate`。
-6. **无机器绝对路径与无滥用 emoji**：`SKILL.md` 不硬编码宿主机用户名路径；自研技能禁用彩色 emoji。
+1. 标准目录布局：技能入口为 `<skill-name>/SKILL.md`，frontmatter 的 `name` 须与目录名一致。大体积参考置于 `references/`，辅助脚本置于 `scripts/`，静态模板置于 `assets/`，自检置于 `tests/selftest.py`。
+2. 命令写法便于前缀放行：在 `SKILL.md` 中用 `<skill-dir>/scripts/...` 代替未定义的 `$SKILL_DIR`。避免多行内联 `python3 - <<'EOF'`，方便 `opencode` 与 `agy` 按命令前缀授权。
+3. 兼容双端动作描述：涉及读文件、看图或派发子代理时，同时说明 `opencode`（`read`、`task`）与 `agy`（`read_file`、`invoke_subagent`）。跨工具传递路径时统一使用绝对文件路径。
+4. 脚本由主代理执行：在无 user namespaces 的容器中，`agy` 只读子代理沙箱无法执行 Shell。构建、裁剪与渲染脚本统一由主代理运行。
+5. 临时产物写入 `/tmp/`：会话中间文件存放于 `/tmp/opencode/`、`/tmp/agy/` 或 `$TMPDIR`。勿将临时文件写入代码仓库，避免误触发 `opencode` 的 `review-gate`。
+6. 路径与纯文本约束：`SKILL.md` 不硬编码宿主机用户名路径。面向人的文档使用中文，面向 LLM 的技能文件保持英文。自研技能与文档禁用 emoji。
+
+## 变更记录与许可证
+
+- 变更历史见 [CHANGELOG.md](CHANGELOG.md)。
+- 仓库根目录代码与文档采用 MIT License，详见 [LICENSE](LICENSE)。
+- 引入的第三方技能与内嵌资源沿用各自声明的许可证：
+  - `docx`、`pptx`、`xlsx`、`pdf`、`gcloud` 及 12 个 `docker-*` 技能：Apache-2.0
+  - `guizang-ppt-skill`：AGPL-3.0
+  - `design-doc-mermaid`：MIT
+  - `homework-review/assets/fonts/` 中的 Noto Sans SC 字体：SIL Open Font License 1.1
