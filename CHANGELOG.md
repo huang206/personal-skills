@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### security-audit
+
+- Imported `security-audit` from `cloudflare/security-audit-skill` (commit `c1c8a8c`, MIT License): 15 Markdown workflow and domain attack-class guides, `report-schema.json`, zero-dependency Node.js validators (`validate-coverage-ledger.cjs`, `validate-findings.cjs`) with unit tests, and upstream `LICENSE`.
+- Added an `opencode` / `agy` harness mapping subsection under `Platform terminology` in `security-audit/SKILL.md`.
+- Updated root `README.md` catalog (23 portable skills) and MIT license attribution.
+
 ### managing-google-workspace
 
 - Migrated `managing-google-workspace` from `opencode-config/skills/` into `personal-skills` for shared discovery via `~/.agents/skills/`.

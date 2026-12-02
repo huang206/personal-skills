@@ -66,7 +66,7 @@ personal-skills/
     └── tests/                   # 可选，自检脚本
 ```
 
-## 技能目录（共 22 个）
+## 技能目录（共 23 个）
 
 ### 自研技能（2 个）
 
@@ -115,6 +115,12 @@ personal-skills/
 | `gcloud` | Google Cloud CLI（`gcloud`）命令语法校验、操作安全护栏、输出精简与属性归因约定。 | [SKILL](gcloud/SKILL.md) |
 | `managing-google-workspace` | Google Workspace（Drive、Docs、Sheets、Slides、Gmail、Calendar 等 12 项服务）MCP 工具路由与参数参考，适配 `opencode` 与 `agy`（配合 `workspace-mcp` 使用）。 | [SKILL](managing-google-workspace/SKILL.md) |
 
+### 安全审计（1 个）
+
+| 技能 | 说明 | 文档入口 |
+| :--- | :--- | :--- |
+| `security-audit` | 来源 `cloudflare/security-audit-skill`（MIT）。代码库、API、服务与 CLI 的安全指导及六阶段漏洞审计工作流（侦察、覆盖率账本猎杀、独立对抗验证、结构化校验、复核与目标中立报告），内置零依赖 Node.js 校验器（`validate-coverage-ledger.cjs`、`validate-findings.cjs`）。 | [SKILL](security-audit/SKILL.md) |
+
 ## 新增技能约定
 
 1. 标准目录布局：技能入口为 `<skill-name>/SKILL.md`，frontmatter 的 `name` 须与目录名一致。大体积参考置于 `references/`，辅助脚本置于 `scripts/`，静态模板置于 `assets/`，自检置于 `tests/selftest.py`。
@@ -132,4 +138,5 @@ personal-skills/
   - `docx`、`pptx`、`xlsx`、`pdf`、`gcloud` 及 12 个 `docker-*` 技能：Apache-2.0
   - `guizang-ppt-skill`：AGPL-3.0
   - `design-doc-mermaid`：MIT
+  - `security-audit`：MIT（Copyright (c) 2025-2026 Cloudflare, Inc.，来源 `cloudflare/security-audit-skill`，见 [security-audit/LICENSE](security-audit/LICENSE)）
   - `homework-review/assets/fonts/` 中的 Noto Sans SC 字体：SIL Open Font License 1.1
