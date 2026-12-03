@@ -11,7 +11,9 @@
 - [`timescale/pg-aiguide`](https://github.com/timescale/pg-aiguide)（commit `1aef6e4`，Apache-2.0）：表设计、迁移安全、库探查三个技能。
 - [`supabase/agent-skills`](https://github.com/supabase/agent-skills)（commit `c9be0e9`，MIT）：`supabase-postgres-best-practices` 的 schema、查询、数据访问、监控四类规则。
 
-上游中与通用 PostgreSQL 无关的部分已剔除：行级安全策略、Supabase 连接池、`pg_cron` 与 `pgmq` 队列、PostGIS、pgvector、TimescaleDB。来源与许可声明见 [NOTICE](NOTICE)，许可证见 [LICENSE](LICENSE)。
+上游中与通用 PostgreSQL 无关的部分已剔除：行级安全策略、Supabase 连接池、`pg_cron` 与 `pgmq` 队列、PostGIS、pgvector、TimescaleDB。
+
+许可分两层：自写部分（`SKILL.md`、`references/diagnostics.sql`、`tests/`、本文件）和改编自 Supabase 的规则采用 MIT，见 [LICENSE](LICENSE)；`references/design-checklist.md`、`references/migration-safety.md`、`references/exploration.md` 因含改编自 pg-aiguide 的内容，整个文件沿用 Apache-2.0，见 [LICENSE.apache-2.0](LICENSE.apache-2.0)。划分依据与两个上游的声明原文见 [NOTICE](NOTICE)。
 
 ## 目录结构
 
@@ -19,8 +21,9 @@
 postgres-review/
 ├── SKILL.md                        # 评审流程（8 步）、脚本规范、只读守卫、opencode / agy 映射
 ├── README.md                       # 本说明
-├── LICENSE                         # Apache-2.0
-├── NOTICE                          # 上游来源与许可声明
+├── LICENSE                         # MIT（自写部分与改编自 Supabase 的规则）
+├── LICENSE.apache-2.0              # Apache-2.0（含 pg-aiguide 改编内容的三个参考文件）
+├── NOTICE                          # 上游来源、许可划分与声明
 ├── references/
 │   ├── design-checklist.md         # 设计检查表：键、约束、类型、状态列、JSON、命名、索引、分区、访问模式
 │   ├── diagnostics.sql             # 只读诊断 D01-D20，只读目录与统计信息

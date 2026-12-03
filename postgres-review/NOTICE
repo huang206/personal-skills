@@ -1,21 +1,45 @@
 postgres-review
 
-Copyright (c) 2026 safulas
-Copyright 2025 Timescale, Inc., d/b/a Tiger Data
-Copyright (c) 2026 Supabase
+This skill mixes original work with content adapted from two upstream
+projects, so it carries two licenses. The file lists below decide which one
+applies. Both upstream sources are documented with the commit that was
+adapted, and their notices are reproduced as their licenses require.
 
-This skill is a derivative work. It is licensed under the Apache License,
-Version 2.0 (see LICENSE). The following upstream sources were adapted, and
-their notices are reproduced here as required by their licenses.
+1. MIT License (text in LICENSE)
 
-1. timescale/pg-aiguide
+   Files: SKILL.md, README.md, LICENSE, LICENSE.apache-2.0, NOTICE,
+   references/diagnostics.sql, tests/fixtures/seed.sql, tests/selftest.py,
+   and the rules in references/design-checklist.md that were adapted from
+   supabase/agent-skills.
+
+   Copyright (c) 2026 safulas
+   Copyright (c) 2026 Supabase (only the portions adapted from
+   supabase/agent-skills)
+
+   Upstream source of the Supabase portions:
+   https://github.com/supabase/agent-skills
+   commit c9be0e931b7930f7d02126d04774d904c381e7d7
+   Adapted from skills/supabase-postgres-best-practices/references (the
+   schema-, query-, data-, and monitor- rule files, lock-advisory.md, and
+   advanced-jsonb-indexing.md) into references/design-checklist.md and the
+   check numbering of references/diagnostics.sql. Supabase-platform rules were
+   left out.
+
+2. Apache License, Version 2.0 (text in LICENSE.apache-2.0)
+
+   Files: references/design-checklist.md, references/migration-safety.md,
+   references/exploration.md. Each contains content adapted from
+   timescale/pg-aiguide, so the whole file stays under the upstream license.
+
+   Copyright 2025 Timescale, Inc., d/b/a Tiger Data
+   Modifications Copyright (c) 2026 safulas
+
+   Upstream source:
    https://github.com/timescale/pg-aiguide
    commit 1aef6e452b97fae580d57677a807fd0d601ddc7b
    Adapted from skills/design-postgres-tables, skills/postgres-database-migration,
-   and skills/schema-exploration into references/design-checklist.md,
-   references/migration-safety.md, and references/exploration.md.
-   Copyright 2025 Timescale, Inc., d/b/a Tiger Data.
-   Licensed under the Apache License, Version 2.0.
+   and skills/schema-exploration: rules were selected, rewritten, and
+   reorganized into a review workflow.
 
    Upstream NOTICE file, reproduced verbatim:
 
@@ -33,35 +57,6 @@ their notices are reproduced here as required by their licenses.
    See the License for the specific language governing permissions and
    limitations under the License.
 
-2. supabase/agent-skills
-   https://github.com/supabase/agent-skills
-   commit c9be0e931b7930f7d02126d04774d904c381e7d7
-   Adapted from skills/supabase-postgres-best-practices/references (the
-   schema-, query-, data-, and monitor- rule files, lock-advisory.md, and
-   advanced-jsonb-indexing.md) into references/design-checklist.md and
-   references/diagnostics.sql. Supabase-platform rules were left out.
-   Copyright (c) 2026 Supabase.
-
-   MIT License
-
-   Permission is hereby granted, free of charge, to any person obtaining a copy
-   of this software and associated documentation files (the "Software"), to deal
-   in the Software without restriction, including without limitation the rights
-   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-   copies of the Software, and to permit persons to whom the Software is
-   furnished to do so, subject to the following conditions:
-
-   The above copyright notice and this permission notice shall be included in all
-   copies or substantial portions of the Software.
-
-   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-   SOFTWARE.
-
-Modifications: selection, rewriting, reorganization into a review workflow, and
-the diagnostics script and its tests are by safulas and are not maintained by
-the upstream projects.
+Modifications: selection, rewriting, reorganization into a review workflow,
+and the diagnostics script and its tests are by safulas and are not
+maintained by the upstream projects.

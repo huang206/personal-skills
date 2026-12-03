@@ -9,6 +9,9 @@ Rules come from two upstream sources (see `NOTICE`): the table-design and
 migration guides of `timescale/pg-aiguide`, and the rule files of
 `supabase/agent-skills`. Supabase-platform rules (row-level security, the
 Supavisor pooler, `pg_cron` and `pgmq` queues) are deliberately left out.
+Because of the pg-aiguide content, this file is licensed under the Apache
+License, Version 2.0 (`LICENSE.apache-2.0`); the rules adapted from Supabase
+carry Supabase's MIT notice (`NOTICE`).
 
 ## 1. Keys
 

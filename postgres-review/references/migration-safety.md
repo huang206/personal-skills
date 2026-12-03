@@ -1,7 +1,8 @@
 # Migration safety
 
 How to judge a schema change before it runs against a table with data and
-traffic. Adapted from the migration guide of `timescale/pg-aiguide` (see
+traffic. Adapted from the migration guide of `timescale/pg-aiguide`; this file
+is licensed under the Apache License, Version 2.0 (`LICENSE.apache-2.0`, see
 `NOTICE`).
 
 ## Classify every DDL statement

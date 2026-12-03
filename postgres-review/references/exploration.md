@@ -4,7 +4,8 @@ Use this when the job is to understand a database, find where something lives,
 or write a query against it. For a design review, the workflow in `SKILL.md`
 still applies; this file adds the orientation queries and psql conventions.
 
-Adapted from the schema-exploration guide of `timescale/pg-aiguide` (see
+Adapted from the schema-exploration guide of `timescale/pg-aiguide`; this file
+is licensed under the Apache License, Version 2.0 (`LICENSE.apache-2.0`, see
 `NOTICE`).
 
 ## Method

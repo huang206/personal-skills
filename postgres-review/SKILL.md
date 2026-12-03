@@ -9,7 +9,7 @@ description: >-
   or run SQL against it read-only, or to judge whether a schema change
   (ALTER TABLE, new migration) is safe on a live table. PostgreSQL only; not for
   MySQL, SQLite, SQL Server, or ORM-specific usage.
-license: Apache-2.0
+license: MIT
 metadata:
   author: safulas
   adapted-from:

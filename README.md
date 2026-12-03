@@ -145,5 +145,5 @@ personal-skills/
   - `guizang-ppt-skill`：AGPL-3.0
   - `design-doc-mermaid`：MIT
   - `security-audit`：MIT（Copyright (c) 2025-2026 Cloudflare, Inc.，来源 `cloudflare/security-audit-skill`，见 [security-audit/LICENSE](security-audit/LICENSE)）
-  - `postgres-review`：Apache-2.0（自研蒸馏，改编内容来自 `timescale/pg-aiguide` 与 `supabase/agent-skills`，见 [postgres-review/NOTICE](postgres-review/NOTICE) 与 [postgres-review/LICENSE](postgres-review/LICENSE)）
+  - `postgres-review`：MIT（Copyright (c) 2026 safulas，含改编自 `supabase/agent-skills` 的 MIT 内容）；其中 `references/design-checklist.md`、`references/migration-safety.md`、`references/exploration.md` 因含改编自 `timescale/pg-aiguide` 的内容采用 Apache-2.0，见 [postgres-review/NOTICE](postgres-review/NOTICE)、[LICENSE](postgres-review/LICENSE) 与 [LICENSE.apache-2.0](postgres-review/LICENSE.apache-2.0)）
   - `homework-review/assets/fonts/` 中的 Noto Sans SC 字体：SIL Open Font License 1.1

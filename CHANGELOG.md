@@ -9,6 +9,7 @@
 - `references/` holds `design-checklist.md`, the read-only `diagnostics.sql` (checks D01-D20), `exploration.md`, and `migration-safety.md`.
 - `tests/selftest.py` runs `diagnostics.sql` against a scratch database seeded with planted violations and asserts that each one is reported; requires only `psql`.
 - Updated root `README.md` catalog (24 portable skills) and license attribution.
+- Licensed the skill under MIT (`LICENSE`). `references/design-checklist.md`, `references/migration-safety.md`, and `references/exploration.md` stay under Apache-2.0 (`LICENSE.apache-2.0`) because they adapt `timescale/pg-aiguide` content; `NOTICE` documents the split and reproduces both upstream notices.
 
 ### security-audit
 
