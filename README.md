@@ -66,7 +66,7 @@ personal-skills/
     └── tests/                   # 可选，自检脚本
 ```
 
-## 技能目录（共 23 个）
+## 技能目录（共 24 个）
 
 ### 自研技能（2 个）
 
@@ -115,6 +115,12 @@ personal-skills/
 | `gcloud` | Google Cloud CLI（`gcloud`）命令语法校验、操作安全护栏、输出精简与属性归因约定。 | [SKILL](gcloud/SKILL.md) |
 | `managing-google-workspace` | Google Workspace（Drive、Docs、Sheets、Slides、Gmail、Calendar 等 12 项服务）MCP 工具路由与参数参考，适配 `opencode` 与 `agy`（配合 `workspace-mcp` 使用）。 | [SKILL](managing-google-workspace/SKILL.md) |
 
+### 数据库（1 个）
+
+| 技能 | 说明 | 文档入口 |
+| :--- | :--- | :--- |
+| `postgres-review` | 评审 PostgreSQL 数据库设计是否遵循最佳实践、定位慢查询与冗余索引并给出带证据的修复。覆盖 8 步评审流程、只读诊断脚本（D01-D20）、设计检查表、库探查与迁移安全参考，附仅依赖 `psql` 的自检。蒸馏自 `timescale/pg-aiguide`（Apache-2.0）与 `supabase/agent-skills`（MIT）。 | [README](postgres-review/README.md) / [SKILL](postgres-review/SKILL.md) |
+
 ### 安全审计（1 个）
 
 | 技能 | 说明 | 文档入口 |
@@ -139,4 +145,5 @@ personal-skills/
   - `guizang-ppt-skill`：AGPL-3.0
   - `design-doc-mermaid`：MIT
   - `security-audit`：MIT（Copyright (c) 2025-2026 Cloudflare, Inc.，来源 `cloudflare/security-audit-skill`，见 [security-audit/LICENSE](security-audit/LICENSE)）
+  - `postgres-review`：Apache-2.0（自研蒸馏，改编内容来自 `timescale/pg-aiguide` 与 `supabase/agent-skills`，见 [postgres-review/NOTICE](postgres-review/NOTICE) 与 [postgres-review/LICENSE](postgres-review/LICENSE)）
   - `homework-review/assets/fonts/` 中的 Noto Sans SC 字体：SIL Open Font License 1.1

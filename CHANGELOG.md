@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### postgres-review
+
+- Added a self-authored `postgres-review` skill distilled from `timescale/pg-aiguide` (commit `1aef6e4`, Apache-2.0: `design-postgres-tables`, `postgres-database-migration`, `schema-exploration`) and `supabase/agent-skills` (commit `c9be0e9`, MIT: `supabase-postgres-best-practices` rule files), with both upstream notices kept in `postgres-review/NOTICE`.
+- `SKILL.md` defines an eight-step review workflow (project rules first, connection discovery, read-only session, evidence, checklist, statistics, P1-P3 report, verified optimization), SQL-script conventions, guardrails, and an `opencode` / `agy` harness mapping.
+- `references/` holds `design-checklist.md`, the read-only `diagnostics.sql` (checks D01-D20), `exploration.md`, and `migration-safety.md`.
+- `tests/selftest.py` runs `diagnostics.sql` against a scratch database seeded with planted violations and asserts that each one is reported; requires only `psql`.
+- Updated root `README.md` catalog (24 portable skills) and license attribution.
+
 ### security-audit
 
 - Imported `security-audit` from `cloudflare/security-audit-skill` (commit `c1c8a8c`, MIT License): 15 Markdown workflow and domain attack-class guides, `report-schema.json`, zero-dependency Node.js validators (`validate-coverage-ledger.cjs`, `validate-findings.cjs`) with unit tests, and upstream `LICENSE`.
