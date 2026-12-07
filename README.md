@@ -66,7 +66,7 @@ personal-skills/
     └── tests/                   # 可选，自检脚本
 ```
 
-## 技能目录（共 25 个）
+## 技能目录（共 29 个）
 
 ### 自研技能（3 个）
 
@@ -75,6 +75,15 @@ personal-skills/
 | `homework-review` | 解析已批改作业与试卷错题，并生成巩固 PDF。支持双遍转录、Python 算术验算、SVG 图形重绘、离线 Noto Sans SC 字体内嵌与版面 QA。学情档案位于 `~/.homework-review/memory.md`（`HR_MEMORY`）；归档输出位于 `~/homework-review/`（`HR_ARCHIVE_DIR`）。 | [README](homework-review/README.md) / [SKILL](homework-review/SKILL.md) |
 | `skillhub` | 仅当用户在 prompt 中明确要求使用 `skillhub` 时启用，规范通过本地 `skillhub` CLI 搜索、安全审查（平台报告 + 隔离暂存验签 + 本地代码审计）、安装、升级与校验技能。 | [SKILL](skillhub/SKILL.md) |
 | `tech-writing` | 工程文档起草与去 AI 味审校，以中文为主、兼顾英文。覆盖 RFC / ADR、调研报告、故障复盘与 Diataxis 文档。采用两遍分离流程，附仅依赖 Python 3 标准库的 `scripts/lint.py`。 | [README](tech-writing/README.md) / [SKILL](tech-writing/SKILL.md) |
+
+### 调研、资讯与翻译（4 个）
+
+| 技能 | 说明 | 文档入口 |
+| :--- | :--- | :--- |
+| `tianji-business-search` | 来源 SkillHub（`tianji-business-search`）。免费企业商查技能，涵盖工商、股东、司法风险、融资上市与舆情尽调，已适配跨平台与内置 `web-search`。 | [SKILL](tianji-business-search/SKILL.md) |
+| `daily-finance` | 来源 SkillHub（`@clawhub_foxxc/daily-finance`）。每日财经热榜与投资资讯聚合，覆盖华尔街见闻、雪球、新浪财经、百度财经与第一财经。 | [SKILL](daily-finance/SKILL.md) |
+| `rss-summarizer` | 来源 SkillHub（`@clawhub_wanan9812/rss-summarizer`）。RSS/Atom 订阅源管理、抓取过滤与摘要，已适配 Pi 沙箱将订阅数据持久化至 `~/pi/rss-summarizer/`。 | [SKILL](rss-summarizer/SKILL.md) |
+| `baoyu-translate` | 来源 SkillHub（`@clawhub_jimliu/baoyu-translate`）。三模式（quick/normal/refined）中英长文精翻与术语表工作流，附 Markdown 分块脚本。 | [SKILL](baoyu-translate/SKILL.md) |
 
 ### 办公文档（4 个）
 
