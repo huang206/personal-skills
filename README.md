@@ -66,13 +66,14 @@ personal-skills/
     └── tests/                   # 可选，自检脚本
 ```
 
-## 技能目录（共 24 个）
+## 技能目录（共 25 个）
 
-### 自研技能（2 个）
+### 自研技能（3 个）
 
 | 技能 | 说明 | 文档入口 |
 | :--- | :--- | :--- |
 | `homework-review` | 解析已批改作业与试卷错题，并生成巩固 PDF。支持双遍转录、Python 算术验算、SVG 图形重绘、离线 Noto Sans SC 字体内嵌与版面 QA。学情档案位于 `~/.homework-review/memory.md`（`HR_MEMORY`）；归档输出位于 `~/homework-review/`（`HR_ARCHIVE_DIR`）。 | [README](homework-review/README.md) / [SKILL](homework-review/SKILL.md) |
+| `skillhub` | 仅当用户在 prompt 中明确要求使用 `skillhub` 时启用，规范通过本地 `skillhub` CLI 搜索、评估、暂存安装、升级与校验技能（适配 Pi 只读沙箱暂存路径与操作限制）。 | [SKILL](skillhub/SKILL.md) |
 | `tech-writing` | 工程文档起草与去 AI 味审校，以中文为主、兼顾英文。覆盖 RFC / ADR、调研报告、故障复盘与 Diataxis 文档。采用两遍分离流程，附仅依赖 Python 3 标准库的 `scripts/lint.py`。 | [README](tech-writing/README.md) / [SKILL](tech-writing/SKILL.md) |
 
 ### 办公文档（4 个）
