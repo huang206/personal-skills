@@ -1,8 +1,11 @@
+import { createRequire } from 'module';
 import { homedir } from 'os';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
-import Parser from 'rss-parser';
+
+const require = createRequire(import.meta.url);
+const Parser = require('rss-parser');
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
