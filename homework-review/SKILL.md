@@ -194,6 +194,12 @@ the ones that bite most often:
 - Each `<div class="page">` holds ~one page of content; don't overstuff (fill target
   40–100% per page). Include `<div class="pg-num">N / Total</div>` at the bottom of
   every `.cover` and `.page` so every printed page is numbered.
+- For any practice question that asks the child to write a sentence or explanation,
+  provide **at least 3–4 full-width writing lines** (`.write-lines` + `.wline`,
+  9.5mm tall each) so big elementary handwriting fits comfortably — never 1 line.
+  When a practice page still has remaining blank vertical space, add extra `.wline`
+  rows to its questions to use that space (~75–92% fill) instead of leaving empty
+  margin below short answer blocks.
 - No em-dash (—) at a line start: prefer colons/commas mid-sentence.
 - HTML-escape math inequalities (`a &lt; b`, `&gt;`), and keep `page-break-inside: avoid`
   on `.q`, `.fix`, `.tip`, `.stats`, `tr` (already in CSS).

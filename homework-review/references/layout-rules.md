@@ -49,8 +49,15 @@ decoration.
    `bottom: 7mm` inside each `.cover` / `.page`.
 3. **Options on one line** joined with `&nbsp;&nbsp;&nbsp;`; 4 options of similar
    width can use `.opts.two-col` (CSS multi-column).
-4. **Answer blanks**: `<span class="blank"></span>` (dashed underline), widen via
-   inline `style="min-width:100mm"` for sentence answers.
+4. **Answer blanks & sentence writing lines**: Use `<span class="blank"></span>`
+   only for short fill-ins (a number or 1–3 words). Whenever a practice question
+   asks the child to **write a sentence, rewrite an answer, or explain**, ALWAYS use
+   `<div class="write-lines">` with **at least 3–4 full-width `.wline` rows**
+   (`height: 9.5mm` each, `Answer:` label once above — never 1 cramped line). Grade
+   3–4 children write big and need generous vertical and horizontal writing space.
+   If a practice page still has empty vertical space below the last question,
+   increase the `.wline` count on that page's questions to comfortably fill ~75–92%
+   of the page (leaving clean clearance above `.pg-num`).
 5. **Fonts**: the CSS stack is `"NotoSansSC-Local", "Noto Sans SC", "Microsoft YaHei",
    "PingFang SC", "DejaVu Sans", sans-serif`. `NotoSansSC-Local` comes from base64
    @font-face rules that `make_pdf.py` injects at build time from the bundled TTFs
