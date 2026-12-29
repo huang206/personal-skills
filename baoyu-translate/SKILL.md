@@ -52,19 +52,18 @@ Check EXTEND.md in priority order — the first one found wins:
 | Result | Action |
 |--------|--------|
 | Found | Read, parse, apply. On first use in session, briefly remind: "Using preferences from [path]. You can edit EXTEND.md to customize glossary, audience, etc." |
-| Not found | **MUST** run first-time setup (see below) — do NOT silently use defaults |
+| Not found | **80/20 non-blocking:** if the prompt specifies or clearly implies target language/mode (e.g., "翻译成中文", "精翻"), proceed with **Defaults** (state active defaults in one line and offer to save `EXTEND.md` afterward). Pause only when key intent is genuinely ambiguous or the user asks to configure preferences. |
 
 **EXTEND.md supports**: default target language, default mode, target audience, custom glossaries (inline or file path), translation style, chunk settings.
 
 Schema: [references/config/extend-schema.md](references/config/extend-schema.md).
 
-### First-Time Setup (BLOCKING)
-
-**CRITICAL**: When EXTEND.md is not found, you **MUST** run the first-time setup before ANY translation. This is a **BLOCKING** operation.
+### First-Time Setup (80/20 Non-Blocking)
 
 Full reference: [references/config/first-time-setup.md](references/config/first-time-setup.md)
 
-Use `AskUserQuestion` with all questions (target language, mode, audience, style, save location) in ONE call. After user answers, create EXTEND.md at the chosen location, confirm "Preferences saved to [path]", then continue.
+- When `EXTEND.md` is missing **and** the user's request already specifies or clearly implies target language and mode, do **not** interrupt with a 5-question setup wall. Apply the documented **Defaults**, note them in one brief line (e.g., `Using defaults: zh-CN, normal mode, general audience, storytelling style`), and offer to save `EXTEND.md` once the translation finishes.
+- Only trigger setup questions before translating when the target language is unclear, the user explicitly asks to configure `EXTEND.md`, or a custom glossary/style conflict would force redoing the whole job. Combine at most 1-2 essential questions (or the full setup if the user requested setup) using the built-in user-input tool.
 
 ## Defaults
 
@@ -179,14 +178,18 @@ Before translating chunks:
 4. **Assemble translation prompt**:
    - Main agent reads `01-analysis.md` (if exists) and assembles shared context using Part 1 of [references/subagent-prompt-template.md](references/subagent-prompt-template.md) — inlining: target style, content background, merged glossary, and translation challenges
    - Save as `02-prompt.md` in the output directory (shared context only, no task instructions)
-5. **Draft translation via subagents** (if Agent tool available):
-   - Spawn one subagent **per chunk**, all in parallel (Part 2 of the template)
+5. **Pilot check (MVP preview gate when `>= 3` chunks):**
+   - Unless the user explicitly asked for autonomous one-shot completion (e.g., "直接全部翻完"), translate **Chunk 1 only** first using `02-prompt.md` and save to `chunks/chunk-01-draft.md`.
+   - Show the user the merged terminology glossary plus a concise Chunk 1 preview so tone, terminology, and register can be corrected before spending tokens on chunks `2..N`.
+   - If the user adjusts terms or style, update `02-prompt.md` first, then fan out chunks `2..N` (re-translating Chunk 1 only if needed).
+6. **Draft remaining chunks via subagents** (if Agent tool available):
+   - Spawn one subagent **per remaining chunk**, all in parallel (Part 2 of the template)
    - Each subagent reads `02-prompt.md` for shared context, receives chunk position info (chunk N of M + brief context of where it sits in the argument), translates its chunk, saves to `chunks/chunk-NN-draft.md`
    - Consistency is guaranteed by the shared `02-prompt.md` (glossary, figurative language mapping, comprehension challenges, source voice, and translation challenges from analysis)
-   - If no chunks (content under threshold): spawn one subagent for the entire source file
+   - If no chunks (content under threshold): spawn one subagent for the entire source file (or draft inline)
    - If Agent tool is unavailable, translate chunks sequentially inline using `02-prompt.md`
-6. **Merge**: Once all subagents complete, combine translated chunks in order. If `chunks/frontmatter.md` exists, prepend it. Save as `03-draft.md` (refined) or `translation.md` (normal)
-7. All intermediate files (source chunks + translated chunks) are preserved in `chunks/`
+7. **Merge**: Once all subagents complete, combine translated chunks in order. If `chunks/frontmatter.md` exists, prepend it. Save as `03-draft.md` (refined) or `translation.md` (normal)
+8. All intermediate files (source chunks + translated chunks) are preserved in `chunks/`
 
 **After chunked draft is merged**, return control to main agent for critical review, revision, and polish (Step 4).
 
@@ -226,8 +229,8 @@ Steps and saved files (all in output directory):
 1. **Analyze** → `01-analysis.md` (domain, tone, terminology, translation challenges)
 2. **Assemble prompt** → `02-prompt.md` (translation instructions with inlined context)
 3. **Draft** → `03-draft.md` (initial translation with translator's notes; from subagent if chunked)
-4. **Critical review** → `04-critique.md` (diagnosis only: accuracy, Europeanized language, strategy execution, expression issues)
-5. **Revision** → `05-revision.md` (apply all critique findings to produce revised translation)
+4. **Critical review (independent context when supported)** → `04-critique.md` (diagnosis only: accuracy, Europeanized language, strategy execution, expression issues). When isolated subagents are available (`opencode`: `task` + `read`; `agy`: `invoke_subagent` read-only `research` + `read_file`; Claude Code: `Agent`), dispatch a **fresh read-only reviewer** with absolute paths to ONLY the source text, `03-draft.md`, and the merged glossary/style constraints (omit drafting chat rationale) so the drafter does not grade itself. If no subagent tool is available, run Step 4 inline and note that no independent review pass ran.
+5. **Revision** → `05-revision.md` (main agent applies all critique findings to produce revised translation)
 6. **Polish** → `translation.md` (final publication-quality translation)
 
 Each step reads the previous step's file and builds on it.

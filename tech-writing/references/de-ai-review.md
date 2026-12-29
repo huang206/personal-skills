@@ -18,6 +18,10 @@ removes LLM writing tics while keeping technical rigor and a neutral engineering
    marketing lines to sound "human."
 5. **Missing content is a gap, not an edit:** If the draft lacks Non-Goals, evidence, or
    alternatives, Pass 2 cannot supply them. List these gaps in the delivery note.
+6. **Plain-language mechanism test:** For core mechanism paragraphs, check whether
+   `input -> step -> outcome` remains clear once jargon and stacked nouns are stripped.
+   Untangle obscure phrasing without adding facts; if the source omits a step, insert
+   `[待补充: 具体机制]` instead of guessing.
 
 ---
 

@@ -89,10 +89,10 @@ personal-skills/
 
 | 技能 | 说明 | 文档入口 |
 | :--- | :--- | :--- |
-| `tianji-business-search` | 来源 SkillHub（`tianji-business-search`）。免费企业商查技能，涵盖工商、股东、司法风险、融资上市与舆情尽调，已适配跨平台与内置 `web-search`。 | [SKILL](tianji-business-search/SKILL.md) |
-| `daily-finance` | 来源 SkillHub（`@clawhub_foxxc/daily-finance`）。每日财经热榜与投资资讯聚合，覆盖华尔街见闻、雪球、新浪财经、百度财经与第一财经。 | [SKILL](daily-finance/SKILL.md) |
+| `tianji-business-search` | 来源 SkillHub（`tianji-business-search`）。免费企业商查技能，涵盖工商、股东、司法风险、融资上市与舆情尽调，已适配跨平台检索，强制来源/日期标注、高风险交叉核验与结论前置。 | [SKILL](tianji-business-search/SKILL.md) |
+| `daily-finance` | 来源 SkillHub（`@clawhub_foxxc/daily-finance`）。每日财经热榜与投资资讯聚合，仅报实抓条目并保留来源/时间，失败如实说明不脑补，纯文本结论前置。 | [SKILL](daily-finance/SKILL.md) |
 | `rss-summarizer` | 来源 SkillHub（`@clawhub_wanan9812/rss-summarizer`）。RSS/Atom 订阅源管理、抓取过滤与摘要，已适配 Pi 沙箱将订阅数据持久化至 `~/pi/rss-summarizer/`。 | [SKILL](rss-summarizer/SKILL.md) |
-| `baoyu-translate` | 来源 SkillHub（`@clawhub_jimliu/baoyu-translate`）。三模式（quick/normal/refined）中英长文精翻与术语表工作流，附 Markdown 分块脚本。 | [SKILL](baoyu-translate/SKILL.md) |
+| `baoyu-translate` | 来源 SkillHub（`@clawhub_jimliu/baoyu-translate`）。三模式（quick/normal/refined）中英长文精翻与术语表工作流，支持默认直通、长文首块小样预览与独立只读审校。 | [SKILL](baoyu-translate/SKILL.md) |
 
 ### 办公文档（4 个）
 
@@ -107,8 +107,8 @@ personal-skills/
 
 | 技能 | 说明 | 文档入口 |
 | :--- | :--- | :--- |
-| `design-doc-mermaid` | 从源码或设计文本生成 Mermaid 图表与架构设计文档，含图表提取与转图脚本。 | [README](design-doc-mermaid/README.md) / [SKILL](design-doc-mermaid/SKILL.md) |
-| `guizang-ppt-skill` | 生成横向翻页单文件 HTML 网页 PPT，提供电子杂志与瑞士国际主义两套主题及演讲者模式。 | [README](guizang-ppt-skill/README.md) / [SKILL](guizang-ppt-skill/SKILL.md) |
+| `design-doc-mermaid` | 从源码或设计文本生成 Mermaid 图表与架构设计文档（实读锚定、纯文本默认、校验后嵌入），含图表提取与转图脚本。 | [README](design-doc-mermaid/README.md) / [SKILL](design-doc-mermaid/SKILL.md) |
+| `guizang-ppt-skill` | 生成横向翻页单文件 HTML 网页 PPT，提供电子杂志与瑞士国际主义两套主题及演讲者模式；支持 80/20 关键澄清与 3 页小样预览门禁。 | [README](guizang-ppt-skill/README.md) / [SKILL](guizang-ppt-skill/SKILL.md) |
 
 ### Docker 与沙箱（12 个）
 

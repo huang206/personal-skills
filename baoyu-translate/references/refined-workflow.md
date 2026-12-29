@@ -76,7 +76,14 @@ Translate the full content following `02-prompt.md`. Apply all **Translation pri
 
 ## Step 4: Critical Review
 
-The main agent critically reviews the draft against the source. Save review findings to `04-critique.md`. This step produces **diagnosis only** — no rewriting yet.
+Use an **independent read-only reviewer subagent** when the harness supports it (`opencode`: `task`, `agy`: `invoke_subagent` with `TypeName: "research"`, Claude Code: `Agent`). Pass **absolute paths** (or inline text) for ONLY:
+- the original source file,
+- `03-draft.md`,
+- the merged glossary and target style/audience constraints (do **not** pass drafting chat history or rationale).
+
+The reviewer writes diagnosis only (no rewriting) so the main agent applies fixes in Step 5. If no isolated subagent is available, the main agent runs Step 4 inline and notes in `04-critique.md` that no independent review pass ran.
+
+Save review findings to `04-critique.md`. This step produces **diagnosis only** -- no rewriting yet.
 
 ### 4.1 Accuracy
 

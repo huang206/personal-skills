@@ -21,6 +21,7 @@ placeholder before running `scripts/check_research.py`.
 ## Criteria Check
 - **Principles:** P<n> (<supports | violates | untouched | unknown>): <brief reason>
 - **Goals:** G<n> (<supports | violates | untouched | unknown>): <brief reason and guardrail>
+- **Reuse / subtract check:** <whether reusing existing code/skills or removing complexity solves the problem without adding new moving parts>
 - **Already here:** <existing code, prior research note, commit, or installed skill covering part of this>
 
 ## Pre-registered Thresholds

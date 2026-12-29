@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### 9-principle refinements (6 self-authored skills)
+
+- `grounded-investigation`：在 Mode B Gate 4 增加费曼大白话因果自检（`input -> failing step -> why fix works`）与同类缺陷复发 `>= 2` 次的复利固化提示（同步更新 `references/checklists-and-templates.md`）。
+- `design-principles`：在 Mode C 盲测校准中增加规则消融检查（零引用且删去不降命中率的规则建议删减/锐化；反复漏守的规则建议升级为机械校验/Hook）；在 Mode D 明确同类纠正 `>= 2` 次的修订触发阈值（同步更新 `references/template-and-rubric.md`）。
+- `empirical-research`：在 Step 2 桌面核查与笔记模板中显式加入奥卡姆剃刀检查（先确认能否通过复用现有模块/技能或删减复杂度解决）。
+- `homework-review`：当手册 `>= 4` 页或含重绘 SVG 图形时，将 PNG 渲染视觉交叉核对（优先干净只读子代理）升为默认步骤；删去 `SKILL.md` 中与 `references/image-analysis.md` 和 `references/layout-rules.md` 重复的说明以精简主入口。
+- `tech-writing`：在 Core Rule 4 与 `references/de-ai-review.md` 的 Pass 2 契约中增加机制段去黑话测试（剥离术语后仍须看清 `input -> step -> outcome`，缺失则标 `[待补充: 具体机制]`）。
+- `postgres-review`：在 Step 6 报告模板顶部增加 3 行 `Executive Summary`（最高风险、影响面、首要动作），落实金字塔结论前置。
+
+### 9-principle upgrades (tianji-business-search, daily-finance, baoyu-translate, guizang-ppt-skill, design-doc-mermaid)
+
+- `tianji-business-search`：取消“不标注来源”反模式，恢复并强化来源与采集日期必标、高风险至少 2 源交叉核验与三态区分（`[已核实]` / `[推断]` / `[未查证]`）；报告改为核心结论与风险评级前置；移除无效的 `~/.workbuddy` 本地脚本路径。
+- `daily-finance`：强制仅输出本轮实抓条目并保留来源与时间，抓取失败明确列出不脑补；将写死的 `web_fetch` 伪代码改为环境无关的检索/抓取降级策略；去除彩色 emoji 与装饰性分割线。
+- `baoyu-translate`：首次缺少 `EXTEND.md` 且意图明确时改为 80/20 默认直通不阻塞；长文 `>= 3` 块时增加 Chunk 1 + 术语表小样预览门禁；Refined 模式 Step 4 审校（`04-critique.md`）改为优先交给独立只读子代理交叉核对（同步更新 `references/refined-workflow.md`）。
+- `guizang-ppt-skill`：将类名、版式表、图片比例、字号阶梯、必查清单与设计哲学下沉至 `references/style-rules-detail.md`，主入口 `SKILL.md` 大幅瘦身（保留上游来源声明）；删去不适用的上游 `git fetch` 更新步骤与主题表 emoji；Step 1 改为 80/20 关键 2 项澄清；`>= 6` 页增加 3 页小样预览门禁，并强调独立视觉核对。
+- `design-doc-mermaid`：大幅精简主入口 `SKILL.md`（删去冗余目录、重复示例与失效 MCP 名称）；移除默认强制插入 emoji 的冲突规则，改为纯文本标签默认；新增代码生图实读锚定规则与单图单问题（奥卡姆剃刀）约束，保留全部有效指南、模板、脚本与投递矩阵链接。
+
 ### grounded-investigation
 
 - 新增纯 Markdown、零运行时依赖且仓库/Harness/环境无关的通用防幻觉技能 `grounded-investigation`（MIT 原创，综合 `obra/superpowers`、`ychampion/ystack`、`alamops/skills`、`asteasolutions/ai-toolkit` 与 `cursor/plugins` 的有效机制，未照搬原文）：

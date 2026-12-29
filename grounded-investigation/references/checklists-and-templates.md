@@ -87,6 +87,7 @@ Replace with exact evidence or mark `[inferred]` / `[unknown]`.
 - [observed] `<path:line>` -> <exact defect origin>
 - [reproduced] `<command>` -> <failure evidence>
 - [inferred] <causal link if any>
+- **Plain-language causal check:** <2-3 plain sentences: input -> failing step -> why fix works>
 
 ## Fix and Cleanup
 - **Change:** <minimal root-cause fix and why it is not a symptom patch>
@@ -96,6 +97,7 @@ Replace with exact evidence or mark `[inferred]` / `[unknown]`.
 - **Original repro:** `<command>` (exit `0`) -> `<key output>`
 - **Regression / suite:** `<command>` (exit `<code>`) -> `<pass/fail counts>`
 - **Residual risks / [unknown]:** <anything untested in this environment>
+- **Compounding note (if >= 2 recurrences):** <proposed guard/rule, or n/a>
 ```
 
 ## 2-Strike Premise Circuit Breaker Template

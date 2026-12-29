@@ -93,3 +93,9 @@ Options:
 - A: <option A>
 - B: <option B>
 ```
+
+### Ablation Summary (Record After Mode C)
+
+- **Unused rules (consider pruning or sharpening):** `<P# or none>`
+- **Repeatedly violated rules (promote to mechanical check/hook):** `<P# or none>`
+- **Recommended for `Agents may decide alone`:** `<decision class with 100% match>`

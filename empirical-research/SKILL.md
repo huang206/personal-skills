@@ -64,6 +64,10 @@ installed skills for prior attempts or existing coverage.
 Record each relevant principle and goal as `supports`, `violates`, `untouched`,
 or `unknown`, with file/line citations.
 
+- **Occam's Razor (reuse-or-subtract check):** Before testing any additive
+  proposal (new cache, dependency, feature, or abstraction), explicitly check
+  whether reusing an existing module/skill or deleting/simplifying existing
+  complexity already solves the problem.
 - Missing principles or goals do *not* block research: infer 2-3 provisional
   criteria, label them `[inferred]`, and recommend `design-principles` or
   `project-goals` at the end.

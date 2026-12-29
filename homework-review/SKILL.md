@@ -133,11 +133,9 @@ labels, partition lines) — figures are transcribed like text and redrawn in th
 booklet (`references/figures.md`).
 
 **Pass 2 (anti-hallucination re-read) — mandatory for every item with an error mark
-and every item you're not 100% sure of.** Re-read using the character-by-character
-prompt template in `references/image-analysis.md`. Real example from a 4th-grade
-multiplication page: pass 1 reported `4 × 58 = 232 ✓`; pass 2 revealed the student
-actually wrote **202** (partial products 200 + 32 both correct — the final addition
-slipped). Four such errors existed; pass 1 auto-corrected all four.
+and every item you're not 100% sure of.** Re-read character-by-character using the
+template in `references/image-analysis.md` so vision models do not auto-correct the
+student's wrong work.
 
 **Third look if still uncertain:** crop the suspect region from the ORIGINAL image at
 full resolution using `<skill-dir>/scripts/crop_image.py` (see `references/image-analysis.md`),
@@ -186,26 +184,17 @@ Read `references/content-design.md` for full rules. In brief:
 
 ### Phase 4 — Build the HTML
 
-Copy `assets/template.html` into `<work-dir>/booklet.html` (it already contains the
-full CSS, page skeleton with section comments, and subject add-on blocks). Fill
-sections in place. Rules that keep the layout clean are in `references/layout-rules.md`;
-the ones that bite most often:
+Copy `assets/template.html` into `<work-dir>/booklet.html` and fill sections in
+place. Follow `references/layout-rules.md` for pagination, typography traps, and QA:
 
-- Each `<div class="page">` holds ~one page of content; don't overstuff (fill target
-  40–100% per page). Include `<div class="pg-num">N / Total</div>` at the bottom of
-  every `.cover` and `.page` so every printed page is numbered.
-- For any practice question that asks the child to write a sentence or explanation,
-  provide **at least 3–4 full-width writing lines** (`.write-lines` + `.wline`,
-  9.5mm tall each) so big elementary handwriting fits comfortably — never 1 line.
-  When a practice page still has remaining blank vertical space, add extra `.wline`
-  rows to its questions to use that space (~75–92% fill) instead of leaving empty
-  margin below short answer blocks.
-- No em-dash (—) at a line start: prefer colons/commas mid-sentence.
-- HTML-escape math inequalities (`a &lt; b`, `&gt;`), and keep `page-break-inside: avoid`
-  on `.q`, `.fix`, `.tip`, `.stats`, `tr` (already in CSS).
-- Redraw every source figure with the snippets in `references/figures.md` (inline
-  SVG, generator for arrays; same structure as the worksheet; fresh numbers for
-  practice analogs; counts re-verified in Python).
+- Keep each `<div class="page">` within 40–100% fill and end every `.cover` / `.page`
+  with `<div class="pg-num">N / Total</div>`.
+- Give sentence/explanation practice items >= 3–4 full-width `.wline` rows (extend
+  rows to fill ~75–92% of sparse practice pages).
+- Avoid line-start em-dashes, HTML-escape `<` / `>`, and preserve `page-break-inside:
+  avoid` on `.q`, `.fix`, `.tip`, `.stats`, and `tr`.
+- Redraw every source figure as inline SVG (`references/figures.md`; fresh numbers
+  for practice analogs, counts verified in Python).
 
 ### Phase 5 — Render & QA loop
 
@@ -216,22 +205,22 @@ substitute `<skill-dir>` with the literal path to this skill):
 python3 <skill-dir>/scripts/make_pdf.py <work-dir>/booklet.html --output <work-dir>/booklet.pdf
 ```
 
-`make_pdf.py` embeds Noto Sans SC fonts into a temp render copy as base64 `@font-face`
-(no OS font installation needed, and failed runs leave no 41 MB `.render.html` behind),
-renders via Node+playwright (auto-discovering `@playwright/mcp` and `/opt/playwright`
-headless shells) with a browser fallback, then runs the QA gate (`pymupdf` primary, or
-`pypdf` + `pdftoppm` fallback). Fix loop: blank (`<5%`) or low-fill (`<40%`) pages fail
-the gate → move/split `.page` boundaries → re-render → re-check. Both the span-level CJK
-font check AND the **Printability Gate** (`PRINT: printable PDF OK` — verifying print
-permissions, consistent page sizes, all fonts embedded, zero MuPDF syntax/stream warnings,
-image XObject integrity, and a PostScript/CUPS round-trip via `pdftops` plus `qpdf`/`gs`
-when installed) MUST pass before delivering the PDF to the user.
+`make_pdf.py` embeds local Noto Sans SC fonts in a temp copy, renders via Playwright
+(or Chromium fallback), and runs the QA gate (details in `references/layout-rules.md`).
+Fix blank (`<5%`) or low-fill (`<40%`) pages by adjusting `.page` boundaries and
+re-running. Both the span-level CJK font check AND `PRINT: printable PDF OK` MUST pass
+before delivery.
 
 First use on a machine: `python3 <skill-dir>/scripts/setup_env.py`.
 
-Optional final check: render pages to PNG (`python3 <skill-dir>/scripts/check_pdf.py <work-dir>/booklet.pdf --pngs <work-dir>/previews`)
-and eyeball page 1–2 for layout collisions with `read` / `read_file` (or pass
-**absolute PNG paths** to a read-only subagent for a per-page visual pass/fail).
+**Visual cross-check (default when >= 4 pages or any redrawn SVG):** render page
+PNGs with `python3 <skill-dir>/scripts/check_pdf.py <work-dir>/booklet.pdf --pngs <work-dir>/previews`.
+When isolated image-capable subagents are available (`opencode`: `task`, `agy`:
+`invoke_subagent`), pass **ONLY absolute PNG paths** and a short checklist (layout
+collisions, page numbers `N / Total`, clipped SVGs, writing-line spacing) with no
+drafting rationale for a fresh-eyes visual pass/fail; otherwise inspect the PNGs
+directly with `read` / `read_file`. For shorter booklets without SVG figures, this
+visual check is optional.
 
 ### Phase 6 — Deliver, archive & remember
 

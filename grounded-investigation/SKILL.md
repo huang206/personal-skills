@@ -136,6 +136,10 @@ error, or performance regression.
    - Enforce Law 3: 2-strike premise circuit breaker, 3-strike halt and
      escalate.
 4. **Gate 4 - Root-Cause Fix and Fresh Verification:**
+   - **Plain-language causal check (Feynman gate):** Before editing, explain
+     the root cause in 2-3 plain, jargon-free sentences:
+     `input -> exact failing step -> why this minimal edit breaks the chain`.
+     If the explanation sounds hand-wavy or circular, return to Gate 2 or 3.
    - Fix the cause at its origin, not the symptom (avoid blind null checks,
      broad catch blocks, or weakened assertions unless upstream optionality is
      proven).
@@ -145,6 +149,10 @@ error, or performance regression.
    - Re-run the original un-minimized reproduction command and relevant tests
      *after the final edit*, read the full output, and report exact commands,
      exit codes, key outputs, and residual risks.
+   - **Compounding check:** If the same defect class has recurred `>= 2` times
+     (in git history or user feedback), propose encoding the lesson into a
+     regression guard, linter check, `AGENTS.md`, or `design-principles`
+     (do not edit project policy unilaterally).
 
 ## Environment and Harness Adaptation
 

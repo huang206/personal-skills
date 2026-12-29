@@ -109,7 +109,15 @@ Load [design-checklist.md](references/design-checklist.md). Go table by table in
 
 ### 6. Report
 
+Lead with a 3-line executive summary so readers see the highest risk and
+recommended action before detailed P1-P3 findings:
+
 ```text
+## Executive Summary
+- Highest risk: <most urgent P1 finding, or "no P1 defects found">
+- Impact: <affected tables/queries and business/operational risk>
+- Next action: <top recommended fix or approval required>
+
 ## Findings
 ### [P1] Short title
 - Where: schema.table or query

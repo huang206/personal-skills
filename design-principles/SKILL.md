@@ -118,12 +118,22 @@ Do not grade yourself after seeing the historical answers.
    - **Not covered:** ask whether to add a rule or list that class under
      `## Ask first`.
 6. Recommend adding a decision class to `## Agents may decide alone` only when
-   all calibration cases for that class matched. Delete the temp copy afterward.
+   all calibration cases for that class matched. Run a brief **rule ablation
+   check**:
+   - Rules never cited across the held-out set whose removal does not reduce
+     match rate: flag as redundant and propose deleting or sharpening them.
+   - Rules that apply repeatedly yet agents still miss: prose alone is failing;
+     propose promoting them to a mechanical check (linter, test, or hook)
+     instead of adding more prose.
+   Delete the temp copy afterward.
 
 ### Mode D: Amend
 
 - Only the human moves a rule out of `## Proposed`, changes agreed wording, or
   adds an item to `## Agents may decide alone`.
+- **Compounding threshold:** When the human corrects or overrules the same
+  decision class `>= 2` times, proactively propose adding or tightening a
+  principle in `docs/PRINCIPLES.md`.
 - When overruled in a task, ask whether the exception was one-off or a rule
   change; if a rule change, amend the existing principle rather than stacking
   a duplicate beside it, and re-run Mode C on affected cases.

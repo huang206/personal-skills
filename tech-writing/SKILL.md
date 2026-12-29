@@ -63,7 +63,9 @@ editing for style never changes engineering facts.
    `[待确认]` (Red Line 5). Never fill a template with invented material.
 4. **Evidence over adjectives:** Replace empty qualifiers (`高性能`, `极佳扩展性`, `无缝集成`,
    `robust`, `seamless`) with mechanisms, constraints, numbers, or config/code references.
-   Without data, describe the mechanism plainly.
+   Without data, describe the mechanism plainly. Apply a plain-language mechanism test to
+   core explanations: if stripping jargon leaves `input -> action -> result` unclear,
+   rewrite plainly (or insert `[待补充: 具体机制]` when the source omits it).
 5. **Short sentences and active voice:** In Chinese, aim for 25 characters or fewer per
    clause and split sentences longer than 40; replace empty support verbs (`进行/做出/开展/实现`
    + nominalized verb) with the direct verb; remove double negatives. In English, use active
