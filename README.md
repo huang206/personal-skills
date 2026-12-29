@@ -46,7 +46,7 @@ python3 scripts/validate_skills.py
 2. 路径可移植性：`SKILL.md` 正文不含宿主机绝对路径（允许沙箱路径 `/home/agent`）。
 3. 本地链接有效性：`SKILL.md` 正文中的相对路径链接在磁盘上存在。
 4. 脚本语法正确性：仓库内全部 `.py` 文件可通过 `py_compile` 编译。
-5. 符号与纯文本约束：`homework-review` 禁用彩色 emoji，`tech-writing` 及 3 个工程决策技能（`design-principles`、`project-goals`、`empirical-research`）禁用 emoji 与装饰符号。
+5. 符号与纯文本约束：`homework-review` 禁用彩色 emoji，`tech-writing` 及 4 个工程决策与调查技能（`design-principles`、`project-goals`、`empirical-research`、`grounded-investigation`）禁用 emoji 与装饰符号。
 
 ## 目录结构
 
@@ -66,7 +66,7 @@ personal-skills/
     └── tests/                   # 可选，自检脚本
 ```
 
-## 技能目录（共 32 个）
+## 技能目录（共 33 个）
 
 ### 自研技能（3 个）
 
@@ -76,13 +76,14 @@ personal-skills/
 | `skillhub` | 仅当用户在 prompt 中明确要求使用 `skillhub` 时启用，规范通过本地 `skillhub` CLI 搜索、安全审查（平台报告 + 隔离暂存验签 + 本地代码审计）、安装、升级与校验技能。 | [SKILL](skillhub/SKILL.md) |
 | `tech-writing` | 工程文档起草与去 AI 味审校，以中文为主、兼顾英文。覆盖 RFC / ADR、调研报告、故障复盘与 Diataxis 文档。采用两遍分离流程，附仅依赖 Python 3 标准库的 `scripts/lint.py`。 | [README](tech-writing/README.md) / [SKILL](tech-writing/SKILL.md) |
 
-### 工程决策与元技能（3 个）
+### 工程决策与元技能（4 个）
 
 | 技能 | 说明 | 文档入口 |
 | :--- | :--- | :--- |
 | `design-principles` | 建立、应用、盲测校准并修订项目长期权衡原则，默认维护 `docs/PRINCIPLES.md`（根目录已有时就地复用）。附防泄题盲测模板、零依赖 `scripts/check_principles.py` 与 `tests/selftest.py`。 | [README](design-principles/README.md) / [SKILL](design-principles/SKILL.md) |
 | `project-goals` | 定义、复测并评估项目整体与子系统成功指标，默认维护 `docs/GOALS.md`（根目录已有时就地复用）。强制指标、可执行命令、带日期基线、目标与护栏，附 `scripts/check_goals.py` 与 `tests/selftest.py`。 | [README](project-goals/README.md) / [SKILL](project-goals/SKILL.md) |
 | `empirical-research` | 按预登记阈值与 6 级最低成本证伪阶梯评估新需求或方案，强制反向挑战并将唯一裁决（`adopt` / `adapt` / `reject` / `ask`）与证据落盘至 `docs/research/YYYY-MM-DD-<slug>.md`。附 `scripts/check_research.py` 与 `tests/selftest.py`。 | [README](empirical-research/README.md) / [SKILL](empirical-research/SKILL.md) |
+| `grounded-investigation` | 通用防幻觉调研与 Debug 排错技能（纯 Markdown 零依赖，仓库/Harness/环境无关）。强制真值层级、四态证据分栏、无根因禁修与 2 次前提熔断、自适应 Light/Standard 简报及交付前鲜活验证。 | [README](grounded-investigation/README.md) / [SKILL](grounded-investigation/SKILL.md) |
 
 ### 调研、资讯与翻译（4 个）
 
@@ -157,7 +158,7 @@ personal-skills/
 ## 变更记录与许可证
 
 - 变更历史见 [CHANGELOG.md](CHANGELOG.md)。
-- 仓库根目录代码与文档采用 MIT License，详见 [LICENSE](LICENSE)。自研的 `design-principles`、`project-goals`、`empirical-research` 同属根目录 MIT License，思路受 `@poteto` 及社区实现（`ychampion/ystack`、`frankchu91/elemental-agent-skills`、`DannyMac180/skills`、`aaronshaf/skills`）启发，正文为独立原创编写。
+- 仓库根目录代码与文档采用 MIT License，详见 [LICENSE](LICENSE)。自研的 `design-principles`、`project-goals`、`empirical-research`、`grounded-investigation` 同属根目录 MIT License，思路分别受 `@poteto` 及社区实现（`ychampion/ystack`、`frankchu91/elemental-agent-skills`、`DannyMac180/skills`、`aaronshaf/skills`、`obra/superpowers`、`alamops/skills`、`asteasolutions/ai-toolkit`、`cursor/plugins`）启发，正文为独立原创编写。
 - 引入的第三方技能与内嵌资源沿用各自声明的许可证：
   - `docx`、`pptx`、`xlsx`、`pdf`、`gcloud` 及 12 个 `docker-*` 技能：Apache-2.0
   - `guizang-ppt-skill`：AGPL-3.0

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### grounded-investigation
+
+- 新增纯 Markdown、零运行时依赖且仓库/Harness/环境无关的通用防幻觉技能 `grounded-investigation`（MIT 原创，综合 `obra/superpowers`、`ychampion/ystack`、`alamops/skills`、`asteasolutions/ai-toolkit` 与 `cursor/plugins` 的有效机制，未照搬原文）：
+  - 四条硬门禁：真值层级优先、四态证据分栏（`[observed]` / `[reproduced]` / `[inferred]` / `[unknown]`）、无根因禁修与 2 次前提熔断（3 次停手升级）、最终改动后鲜活验证。
+  - 双模式与自适应详略：Mode A 严谨调研与 Mode B 根因 Debug；按复杂度输出 Light 或 Standard 结构，无 shell/网络/VCS/子代理时显式降级。
+  - 附 `references/checklists-and-templates.md`（反合理化拦截表、禁用措辞清单、分级输出模板、熔断模板与可选反证子代理提示词）及中文 `README.md`。
+- 将 `grounded-investigation` 纳入 `scripts/validate_skills.py` 的 `STRICT_PLAIN_TEXT_SKILLS` 检查。
+- 更新根目录 `README.md` 技能目录（共 33 个可移植技能）、校验说明与许可来源说明。
+
 ### design-principles, project-goals, empirical-research
 
 - 新增 3 个原创自研工程决策元技能（MIT），思路受 `@poteto` 三元技能框架启发，并融合社区实现的关键机制（未照搬原文）：

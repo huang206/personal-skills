@@ -33,6 +33,7 @@ STRICT_PLAIN_TEXT_SKILLS = {
     "design-principles",
     "project-goals",
     "empirical-research",
+    "grounded-investigation",
 }
 
 
