@@ -10,7 +10,12 @@ Checks:
      be embedded as a composite font (Type0/CID, Identity-H/Identity-V). Checking
      at the text-span level avoids cross-page skips and avoids false-positives on
      Latin monospace fonts sitting on the Chinese parent page.
-  5. Optional: --pngs DIR exports page previews for a visual pass.
+  5. PRINTABILITY GATE (printer safety): checks print permissions / no encryption,
+     consistent printable page sizes across all pages, all non-Base-14 fonts
+     embedded, zero MuPDF parse/render warnings, readable image XObjects, and a
+     PostScript/RIP round-trip via pdftops (CUPS/AirPrint filter) plus qpdf/gs
+     when installed.
+  6. Optional: --pngs DIR exports page previews for a visual pass.
      Optional: --allow-low-fill turns <40% (non-blank) pages into warnings
      instead of hard failures (used by selftest on the placeholder template).
 
@@ -30,6 +35,12 @@ FILL_MIN = 0.40
 BLANK_MAX = 0.05
 CJK_RE = re.compile(r'[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]')
 SUBSET_RE = re.compile(r'^[A-Z]{6}\+')
+BASE14_FONTS = {
+    'Courier', 'Courier-Bold', 'Courier-Oblique', 'Courier-BoldOblique',
+    'Helvetica', 'Helvetica-Bold', 'Helvetica-Oblique', 'Helvetica-BoldOblique',
+    'Times-Roman', 'Times-Bold', 'Times-Italic', 'Times-BoldItalic',
+    'Symbol', 'ZapfDingbats',
+}
 
 
 def _strip_subset(name):
@@ -51,16 +62,39 @@ def _lookup_font_meta(span_font, by_exact, by_stripped):
 
 def _run_pymupdf(pdf, pngs_dir):
     import pymupdf
-    if hasattr(pymupdf, "TOOLS") and hasattr(pymupdf.TOOLS, "set_subset_fontnames"):
-        pymupdf.TOOLS.set_subset_fontnames(True)
+    if hasattr(pymupdf, "TOOLS"):
+        if hasattr(pymupdf.TOOLS, "set_subset_fontnames"):
+            pymupdf.TOOLS.set_subset_fontnames(True)
+        if hasattr(pymupdf.TOOLS, "mupdf_warnings"):
+            pymupdf.TOOLS.mupdf_warnings()  # clear any stale warnings
 
     doc = pymupdf.open(pdf)
     fills = []
     total_chars = 0
     bad_fonts = []
     seen_bad = set()
+    print_issues = []
+
+    if doc.is_encrypted or doc.needs_pass:
+        print_issues.append("PDF is encrypted or password-protected")
+    elif not (doc.permissions & pymupdf.PDF_PERM_PRINT):
+        print_issues.append("PDF disables printing permission")
+
+    ref_size = None
+    unembedded_seen = set()
+    checked_img_xrefs = set()
 
     for i, page in enumerate(doc):
+        rect = page.rect
+        if rect.width <= 0 or rect.height <= 0:
+            print_issues.append(f"page {i+1}: invalid page size {rect.width:.1f}x{rect.height:.1f} pt")
+        elif ref_size is None:
+            ref_size = (rect.width, rect.height)
+        elif abs(rect.width - ref_size[0]) > 3.0 or abs(rect.height - ref_size[1]) > 3.0:
+            print_issues.append(
+                f"page {i+1}: inconsistent page size {rect.width:.1f}x{rect.height:.1f} pt "
+                f"(page 1 is {ref_size[0]:.1f}x{ref_size[1]:.1f} pt)")
+
         pix = page.get_pixmap(dpi=54, alpha=False)
         w, h, nch, samples = pix.width, pix.height, pix.n, pix.samples
         stride = w * nch
@@ -83,12 +117,29 @@ def _run_pymupdf(pdf, pngs_dir):
         by_stripped = {}
         for f in page.get_fonts(full=True):
             _, ext, ftype, basefont, name, encoding = f[0], f[1], f[2], f[3], f[4], f[5]
-            meta = (basefont or name, ftype, encoding, ext != 'n/a')
+            embedded = ext != 'n/a'
+            meta = (basefont or name, ftype, encoding, embedded)
             if basefont:
                 by_exact[basefont] = meta
                 by_stripped[_strip_subset(basefont)] = meta
             if name:
                 by_exact.setdefault(name, meta)
+            stripped = _strip_subset(basefont or name)
+            if not embedded and stripped not in BASE14_FONTS and stripped not in unembedded_seen:
+                unembedded_seen.add(stripped)
+                print_issues.append(f"page {i+1}: font '{basefont or name}' is not embedded")
+
+        for img_info in page.get_images(full=True):
+            xref = img_info[0]
+            if xref in checked_img_xrefs:
+                continue
+            checked_img_xrefs.add(xref)
+            try:
+                img_dict = doc.extract_image(xref)
+                if not img_dict or not img_dict.get("image"):
+                    print_issues.append(f"page {i+1}: image xref {xref} has empty stream")
+            except Exception as e:
+                print_issues.append(f"page {i+1}: image xref {xref} unreadable ({e})")
 
         tdict = page.get_text("dict")
         for block in tdict.get("blocks", ()):
@@ -110,7 +161,13 @@ def _run_pymupdf(pdf, pngs_dir):
                             seen_bad.add(key)
                             bad_fonts.append(key)
 
-    return len(doc), fills, total_chars, bad_fonts
+    if hasattr(pymupdf, "TOOLS") and hasattr(pymupdf.TOOLS, "mupdf_warnings"):
+        warns = (pymupdf.TOOLS.mupdf_warnings() or "").strip()
+        if warns:
+            first_line = warns.splitlines()[0][:200]
+            print_issues.append(f"MuPDF parse/render warnings: {first_line}")
+
+    return len(doc), fills, total_chars, bad_fonts, print_issues
 
 
 def _is_pypdf_font_embedded(font_obj):
@@ -164,7 +221,19 @@ def _run_pypdf_poppler(pdf, pngs_dir):
     total_chars = 0
     bad_fonts = []
     seen_bad = set()
+    print_issues = []
+    if reader.is_encrypted:
+        print_issues.append("PDF is encrypted")
+    ref_size = None
     for i, page in enumerate(reader.pages):
+        box = page.mediabox
+        w_pt, h_pt = float(box.width), float(box.height)
+        if w_pt <= 0 or h_pt <= 0:
+            print_issues.append(f"page {i+1}: invalid page size {w_pt:.1f}x{h_pt:.1f} pt")
+        elif ref_size is None:
+            ref_size = (w_pt, h_pt)
+        elif abs(w_pt - ref_size[0]) > 3.0 or abs(h_pt - ref_size[1]) > 3.0:
+            print_issues.append(f"page {i+1}: inconsistent page size {w_pt:.1f}x{h_pt:.1f} pt")
         page_fonts_checked = set()
 
         def visitor(text, cm, tm, font_dict, font_size):
@@ -189,7 +258,56 @@ def _run_pypdf_poppler(pdf, pngs_dir):
         txt = page.extract_text(visitor_text=visitor) or ""
         total_chars += len(txt.strip())
 
-    return n, fills, total_chars, bad_fonts
+    return n, fills, total_chars, bad_fonts, print_issues
+
+
+def _check_printer_pipeline(pdf):
+    """Run external printer/RIP tools (pdftops, qpdf, gs) when available to catch printer failures."""
+    issues = []
+    tools_used = []
+
+    pdftops = shutil.which("pdftops")
+    if pdftops:
+        tools_used.append("pdftops")
+        with tempfile.TemporaryDirectory(prefix="hr_ps_") as td:
+            ps_out = os.path.join(td, "out.ps")
+            try:
+                r = subprocess.run([pdftops, pdf, ps_out],
+                                   capture_output=True, text=True, timeout=120)
+                err_lines = [ln.strip() for ln in (r.stderr or "").splitlines()
+                             if re.search(r'\b(error|syntax error|corrupt|damaged)\b', ln, re.I)]
+                if r.returncode != 0:
+                    issues.append(f"pdftops failed (exit {r.returncode}): {(r.stderr or '').strip()[:200]}")
+                elif err_lines:
+                    issues.append(f"pdftops reported errors: {err_lines[0][:200]}")
+                elif not os.path.isfile(ps_out) or os.path.getsize(ps_out) < 512:
+                    issues.append("pdftops produced an empty PostScript output")
+            except Exception as e:
+                issues.append(f"pdftops execution failed: {e}")
+
+    qpdf = shutil.which("qpdf")
+    if qpdf:
+        tools_used.append("qpdf")
+        try:
+            r = subprocess.run([qpdf, "--check", pdf],
+                               capture_output=True, text=True, timeout=60)
+            if r.returncode == 2:
+                issues.append(f"qpdf --check failed: {(r.stderr or r.stdout).strip()[:200]}")
+        except Exception as e:
+            issues.append(f"qpdf execution failed: {e}")
+
+    gs = shutil.which("gs") or shutil.which("gswin64c") or shutil.which("gswin32c")
+    if gs:
+        tools_used.append("gs")
+        try:
+            r = subprocess.run([gs, "-q", "-dNOPAUSE", "-dBATCH", "-sDEVICE=nullpage", pdf],
+                               capture_output=True, text=True, timeout=120)
+            if r.returncode != 0:
+                issues.append(f"Ghostscript RIP failed (exit {r.returncode}): {(r.stderr or r.stdout).strip()[:200]}")
+        except Exception as e:
+            issues.append(f"Ghostscript execution failed: {e}")
+
+    return issues, tools_used
 
 
 def main():
@@ -240,9 +358,12 @@ def main():
         sys.exit(2)
 
     if backend == "pymupdf":
-        n, fills, total_chars, bad_fonts = _run_pymupdf(pdf, pngs_dir)
+        n, fills, total_chars, bad_fonts, print_issues = _run_pymupdf(pdf, pngs_dir)
     else:
-        n, fills, total_chars, bad_fonts = _run_pypdf_poppler(pdf, pngs_dir)
+        n, fills, total_chars, bad_fonts, print_issues = _run_pypdf_poppler(pdf, pngs_dir)
+
+    pipe_issues, pipe_tools = _check_printer_pipeline(pdf)
+    print_issues.extend(pipe_issues)
 
     print(f'file: {pdf}  pages: {n}  size: {os.path.getsize(pdf)/1024:.1f} KB  backend: {backend}')
 
@@ -286,6 +407,16 @@ def main():
         hard_fail = True
     else:
         print('FONTS: composite/CID embedding for CJK OK (no garble risk)')
+
+    if print_issues:
+        print('PRINT FAIL: printer-compatibility errors detected:')
+        for iss in print_issues:
+            print(f'  - {iss}')
+        print('  -> Physical printers / AirPrint / CUPS may reject this PDF. Fix the source HTML/fonts and re-render.')
+        hard_fail = True
+    else:
+        checked = ", ".join(pipe_tools) if pipe_tools else "internal checks only"
+        print(f'PRINT: printable PDF OK (permissions, page sizes, embedded fonts, streams, {checked})')
 
     if hard_fail:
         print('RESULT: FAIL')

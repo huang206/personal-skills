@@ -215,8 +215,11 @@ python3 <skill-dir>/scripts/make_pdf.py <work-dir>/booklet.html --output <work-d
 renders via Node+playwright (auto-discovering `@playwright/mcp` and `/opt/playwright`
 headless shells) with a browser fallback, then runs the QA gate (`pymupdf` primary, or
 `pypdf` + `pdftoppm` fallback). Fix loop: blank (`<5%`) or low-fill (`<40%`) pages fail
-the gate → move/split `.page` boundaries → re-render → re-check. The span-level CJK
-font check MUST pass (no simple-font CJK embedding).
+the gate → move/split `.page` boundaries → re-render → re-check. Both the span-level CJK
+font check AND the **Printability Gate** (`PRINT: printable PDF OK` — verifying print
+permissions, consistent page sizes, all fonts embedded, zero MuPDF syntax/stream warnings,
+image XObject integrity, and a PostScript/CUPS round-trip via `pdftops` plus `qpdf`/`gs`
+when installed) MUST pass before delivering the PDF to the user.
 
 First use on a machine: `python3 <skill-dir>/scripts/setup_env.py`.
 

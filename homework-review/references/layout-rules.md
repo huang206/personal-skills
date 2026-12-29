@@ -88,6 +88,7 @@ Interpret `check_pdf.py`:
 | `BLANK FAIL` (< 5%) | trailing empty `.page` or stray break | check last `.page` has content; remove stray breaks |
 | page count > expected | something overflowed | find the page pair (full page + tiny page) and rebalance |
 | `FONT FAIL: simple-font CJK` | CJK text span carried by non-composite / non-embedded font | run `setup_env.py` (downloads fonts), rebuild via `make_pdf.py`; never ship a PDF failing this |
+| `PRINT FAIL` | printer/RIP hazard (PostScript `pdftops` error, unembedded font, mixed page sizes, corrupt image stream, MuPDF syntax warning, or print-locked PDF) | fix the reported font/image/page-size issue and re-render; never ship a PDF failing `PRINT FAIL` |
 | text extraction empty | raster-only PDF (screenshot pipeline used by mistake) | re-render via the bundled scripts |
 
 Iterate render→check until: expected page count, every page 40–100% fill, font check
