@@ -87,11 +87,16 @@ one Chinese parent summary page (unless requested otherwise).
 
 ### Phase 1 — Image ingestion
 
-**Session working directory (keep git repos clean):** put `work/` and intermediate
-HTML/PDF files in a temp directory outside any git repo — `/tmp/agy/homework-review/<session>/`
-in Antigravity (`agy`), `/tmp/opencode/homework-review/<session>/` in OpenCode, or
-a scratch temp folder elsewhere. Writing `work/booklet.html` inside a git workspace
-pollutes the repo and can trigger OpenCode's `review-gate` plugin.
+**Session working directory (keep workspace and archive clean):** put `work/`,
+crops, `graded.json`, build scripts, preview PNGs, and intermediate HTML/PDF files
+ONLY in a temp directory outside the workspace and archive —
+`/tmp/agy/homework-review/<session>/` in Antigravity (`agy`),
+`/tmp/opencode/homework-review/<session>/` in OpenCode, or a scratch temp folder
+elsewhere. NEVER create `work*/`, `booklet-src/`, or `*-previews/` inside the active
+workspace or inside `$HR_ARCHIVE_DIR` (if a workspace-scoped visual subagent needs
+temporary preview PNGs, delete that temporary preview folder immediately after the
+check). Writing scratch files into a git workspace pollutes the repo and can trigger
+OpenCode's `review-gate` plugin.
 
 iPhone photos usually arrive as HEIC. Treat ANY non-JPG/PNG input as un-viewable
 until proven otherwise and convert to JPG locally FIRST, before any analysis. If
@@ -240,19 +245,34 @@ this visual check is optional.
 
 ### Phase 6 — Deliver, archive & remember
 
-**Archive the deliverables** after the QA gate passes: move (or copy) the PDF and
-its HTML source into `$HR_ARCHIVE_DIR/YYYY-MM-DD-<subject>/` (default
-`~/homework-review/YYYY-MM-DD-<subject>/`, or `<child>/YYYY-MM-DD-<subject>/` when
-tracking multiple children; create the folder if needed). Report the archive path to
-the user as the primary PDF location (if delivering via Telegram, `tg-send` / `/tg`
-can also forward the PDF directly).
+**Archive the deliverables (single source of truth — never dual-copy):** after the
+QA gate passes, ALWAYS run the bundled archiver so deliverables land in the exact
+canonical structure `<archive-root>/<subject>/<YYYY-MM-DD>/` (default archive root:
+`~/homework-review`, override: `$HR_ARCHIVE_DIR`; multi-child: pass `--child <name>`)
+and `<archive-root>/INDEX.md` stays up to date:
+
+```bash
+python3 <skill-dir>/scripts/archive_deliverable.py --subject <subject> --date YYYY-MM-DD <work-dir>/booklet.pdf <work-dir>/booklet.html
+```
+
+Include any optional report/transcript `.md` file in the same command. The archiver
+rejects non-deliverable scratch files (`.py`, `.jpg`, `.heic`, `.json`, `work*/`,
+`previews/`), keeping the archive clean. **Never maintain duplicate editable copies**
+in both the active workspace and the archive directory (subsequent edits silently
+diverge). If the user wants deliverables visible in the active workspace, either set
+`HR_ARCHIVE_DIR` to the workspace or create symlinks pointing to the archive files —
+never copy. When auditing or fixing an existing booklet later, always edit and
+re-render the canonical file in the archive folder, then run `archive_deliverable.py --reindex`.
+Report the archive path to the user as the primary PDF location (if delivering via
+Telegram, `tg-send` / `/tg` can also forward the PDF directly).
 
 **Update the memory file BEFORE reporting to the user** (protocol:
-`references/memory-protocol.md`): append the session log entry — including the
-"Practice items used" line with each item's key parameters (needed for future
-dedup) — and update the Mastery Overview rows for this session's knowledge points
-(knowledge points are GROUPED BY SUBJECT, one `### <Subject>` sub-table per
-subject under `## Mastery Overview`; details in the protocol).
+`references/memory-protocol.md`, default `~/.homework-review/memory.md` or
+`$HR_MEMORY`): append the session log entry — including the "Practice items used"
+line with each item's key parameters (needed for future dedup) — update the Mastery
+Overview rows for this session's knowledge points (GROUPED BY SUBJECT, one
+`### <Subject>` sub-table per subject under `## Mastery Overview`), and update the
+`Last updated: YYYY-MM-DD.` date in the file header.
 Memory records only — it must not have influenced the booklet (dedup parameter
 swaps are the sole exception, per Phase 3 rule 5).
 
@@ -284,7 +304,8 @@ offer the targeted variant worksheet for whatever was missed.
 | `scripts/check_html.py` | Static HTML pre-flight QA: CSS tag.class mismatches, `.pg-num` sequence, duplicate `Part` headings, MC spoilers, Answer Key `Pts` sum, color emoji. |
 | `scripts/render_pdf.js` | Playwright renderer (resolves global/nested `@playwright/mcp` + `/opt/playwright` or system browsers). |
 | `scripts/render_browser.py` | Headless-browser fallback renderer (Chrome/Edge/Chromium or `/opt/playwright`, `/opt/puppeteer` shell). |
-| `scripts/check_pdf.py` | PDF QA (`pymupdf` or `pypdf`+`pdftoppm` fallback): blank/low-fill gate, text sanity, span-level CJK font gate. |
+| `scripts/check_pdf.py` | PDF QA (`pymupdf` or `pypdf`+`pdftoppm` fallback): footer-excluded fill gate, page count check, text sanity, span-level CJK font gate, printability gate. |
+| `scripts/archive_deliverable.py` | Archives clean deliverables (`.pdf`/`.html`/`.md`) into `<archive-root>/<subject>/<YYYY-MM-DD>/`, rejects scratch files, and regenerates `INDEX.md`. |
 
 ## Environment requirements (Windows / macOS / Ubuntu / Paseo Docker)
 

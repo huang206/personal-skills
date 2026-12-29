@@ -115,9 +115,13 @@ python3 tests/selftest.py          # verify: deps, fonts, renderer, full build +
 
 ## Archive (delivered booklets)
 
-Every generated PDF (with its editable HTML source) is archived into
-`$HR_ARCHIVE_DIR/YYYY-MM-DD-<subject>/` (default `~/homework-review/YYYY-MM-DD-<subject>/`).
-Together with the memory file this forms the child's complete learning record.
+Every generated PDF (with its editable HTML source and optional report `.md`) is
+archived via `scripts/archive_deliverable.py` into
+`$HR_ARCHIVE_DIR/<subject>/<YYYY-MM-DD>/` (default
+`~/homework-review/<subject>/<YYYY-MM-DD>/`), with an auto-maintained
+`INDEX.md` catalog at the archive root. Scratch files and intermediate build scripts
+stay strictly in `/tmp` and never enter the archive. Together with
+`~/.homework-review/memory.md`, this forms the child's complete learning record.
 
 ## Key hard-won behaviors encoded in this skill
 

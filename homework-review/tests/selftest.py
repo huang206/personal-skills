@@ -177,6 +177,41 @@ def main():
               and "POINTS_MISMATCH" in out_txt,
               out_txt[:400])
 
+    print("== 7. Archive organizer smoke test ==")
+    with tempfile.TemporaryDirectory(prefix="hr_arch_") as td:
+        src_pdf = os.path.join(td, "sample.pdf")
+        src_html = os.path.join(td, "sample.html")
+        src_py = os.path.join(td, "scratch.py")
+        arch_root = os.path.join(td, "archive")
+        with open(src_pdf, "wb") as f:
+            f.write(b"%PDF-1.4\n")
+        with open(src_html, "w", encoding="utf-8") as f:
+            f.write("<html><head><title>Sample Booklet</title></head><body></body></html>")
+        with open(src_py, "w", encoding="utf-8") as f:
+            f.write("print('scratch')\n")
+
+        ar_ok = subprocess.run(
+            [sys.executable, os.path.join(SCRIPTS, "archive_deliverable.py"),
+             "--archive-dir", arch_root, "--subject", "Language Arts",
+             "--date", "2026-12-29", src_pdf, src_html],
+            capture_output=True, text=True, timeout=30)
+        idx_path = os.path.join(arch_root, "INDEX.md")
+        check("archive_deliverable organizes into <subject>/<date>/ and writes INDEX.md",
+              ar_ok.returncode == 0
+              and os.path.isfile(os.path.join(arch_root, "language-arts", "2026-12-29", "sample.pdf"))
+              and os.path.isfile(idx_path)
+              and "Sample Booklet" in open(idx_path, encoding="utf-8").read(),
+              ar_ok.stdout + ar_ok.stderr)
+
+        ar_rej = subprocess.run(
+            [sys.executable, os.path.join(SCRIPTS, "archive_deliverable.py"),
+             "--archive-dir", arch_root, "--subject", "math",
+             "--date", "2026-12-29", src_py],
+            capture_output=True, text=True, timeout=30)
+        check("archive_deliverable rejects scratch files (.py)",
+              ar_rej.returncode == 1 and "rejected non-deliverable" in (ar_rej.stdout + ar_rej.stderr),
+              ar_rej.stdout + ar_rej.stderr)
+
     fails = [n for n, ok, _, w in RESULTS if not ok and not w]
     warns = [n for n, ok, _, w in RESULTS if not ok and w]
     print(f"\n{len(RESULTS) - len(fails) - len(warns)}/{len(RESULTS)} checks passed"
