@@ -106,6 +106,51 @@ Additional rules:
 - **Verify every answer in Python before writing the key.** For distractor-based MC,
   verify that each distractor is actually wrong AND understand what wrong belief it
   catches (state it in the key when useful).
+- **Zero spoilers in practice items:** Never reveal a multiple-choice or
+  circle-the-word answer through follow-up prompts (e.g., if a question asks "Which
+  choice is right? Why are the other three wrong?", label the lines neutrally as
+  `Wrong #1 (letter ___):` — NEVER pre-label `Ⓐ`, `Ⓒ`, `Ⓓ`), never bold the target
+  word in a practice sentence, and never hint the exact distribution in a sorting
+  table if avoidable.
+- **Clean peer personas & non-redundant tasks in Part D:** Never use the real
+  student's name (from the photo or memory file) as a fictional "other student" in
+  Part D. If an intro says "Three students made your old mistakes", use three
+  distinct names. Every sub-task that has writing lines (e.g., "Then write the fixed
+  trailer") must earn explicit points in the Answer Key and must not silently
+  duplicate the preceding item.
+- **Unique Part headings:** Each practice part (`Part A`, `Part B`, `Part C`,
+  `Part D`) appears once as a section start; multi-page parts use `Part X
+  (continued)` instead of minting a second title or reusing an earlier letter.
+
+## Pre-delivery content audit (mandatory before rendering)
+
+Before running `make_pdf.py`, verify these five consistency invariants (each one
+catches a recurring real-world booklet defect):
+
+1. **Meta-arithmetic matches everywhere:** Verify in Python that (a) error-pattern
+   deductions on the Chinese parent page sum to the exact total lost points
+   (`max_score - score`), (b) stat cards and prose counts ("Three of your four
+   fixes...") match the actual rows in `How You Did` and the actual Fix count, and
+   (c) Answer Key `Pts` column sums exactly to the practice header and the top
+   tier of `How did it go?`.
+2. **Dogfood every rule you teach:** Check every model answer in Fix blocks AND
+   the Answer Key against the booklet's own test/chant. If the booklet says "Put
+   clue words in quotation marks — no quote, no point", every model answer must
+   quote with quotation marks. If it says "Every answer must pass the So Test (so
+   or because)", every listed item's sample answer must contain `so` or `because`.
+   If item N tells the child to cross out a detail (e.g., age), item N+1's sample
+   must not re-include it.
+3. **Every explanation matches the text verbatim:** In Answer Key "Why it's right"
+   cells, verify claims against the exact wording of the passage/option (never claim
+   detail B is "already inside sentence A" unless sentence A actually states it).
+   Ensure visual markers match prose (if a table says `(the bold three)`, count
+   three bold items).
+4. **Verbatim student quotes stay identical across pages:** The child's quoted
+   answer in `How You Did`, Fix blocks, Warm-Up answers, and the Chinese parent
+   page must match word-for-word.
+5. **Parent page synced to final practice set:** Re-check every question number
+   cited on the Chinese parent page (e.g., which items are open-ended vs. fixed
+   word-box sorting) after finalizing practice items.
 
 ## Answer key page (always the LAST page)
 

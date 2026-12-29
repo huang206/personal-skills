@@ -33,6 +33,9 @@ import tempfile
 
 FILL_MIN = 0.40
 BLANK_MAX = 0.05
+# Exclude the bottom 5% strip (~14.8 mm on A4) where `.pg-num` sits (`bottom: 7mm`)
+# so page numbers never mask blank or low-fill overflow pages.
+FOOTER_EXCLUDE_RATIO = 0.05
 CJK_RE = re.compile(r'[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]')
 SUBSET_RE = re.compile(r'^[A-Z]{6}\+')
 BASE14_FONTS = {
@@ -98,13 +101,14 @@ def _run_pymupdf(pdf, pngs_dir):
         pix = page.get_pixmap(dpi=54, alpha=False)
         w, h, nch, samples = pix.width, pix.height, pix.n, pix.samples
         stride = w * nch
+        content_h = max(1, int(h * (1.0 - FOOTER_EXCLUDE_RATIO)))
         last_row = 0
-        for y in range(h - 1, -1, -1):
+        for y in range(content_h - 1, -1, -1):
             row = samples[y * stride:(y + 1) * stride]
             if any(b < 245 for b in row):
                 last_row = y + 1
                 break
-        fills.append(last_row / h if h else 0.0)
+        fills.append(last_row / content_h if content_h else 0.0)
 
         if pngs_dir:
             os.makedirs(pngs_dir, exist_ok=True)
@@ -205,13 +209,14 @@ def _run_pypdf_poppler(pdf, pngs_dir):
                 w, h = im.size
                 raw = im.tobytes()
                 stride = w * 3
+                content_h = max(1, int(h * (1.0 - FOOTER_EXCLUDE_RATIO)))
                 last_row = 0
-                for y in range(h - 1, -1, -1):
+                for y in range(content_h - 1, -1, -1):
                     row = raw[y * stride:(y + 1) * stride]
                     if any(b < 245 for b in row):
                         last_row = y + 1
                         break
-                fills.append(last_row / h if h else 0.0)
+                fills.append(last_row / content_h if content_h else 0.0)
         if pngs_dir:
             os.makedirs(pngs_dir, exist_ok=True)
             out_prefix = os.path.join(pngs_dir, "page")
@@ -314,6 +319,7 @@ def main():
     args = sys.argv[1:]
     pngs_dir = None
     allow_low_fill = False
+    expected_pages = None
     clean = []
     it = iter(args)
     for a in it:
@@ -321,6 +327,10 @@ def main():
             pngs_dir = next(it, 'previews')
         elif a == '--allow-low-fill':
             allow_low_fill = True
+        elif a == '--expected-pages':
+            val = next(it, None)
+            if val is not None and val.isdigit():
+                expected_pages = int(val)
         elif a in ('-h', '--help'):
             print(__doc__)
             sys.exit(0)
@@ -383,6 +393,9 @@ def main():
 
     if blank_pages:
         print(f'BLANK FAIL: near-empty pages {blank_pages} — remove trailing .page or stray breaks')
+        hard_fail = True
+    if expected_pages is not None and n != expected_pages:
+        print(f'PAGE_COUNT_FAIL: PDF has {n} pages, but HTML defines {expected_pages} .cover/.page containers (content overflowed onto spill page(s))')
         hard_fail = True
     if low_pages:
         msg = f'pages below {FILL_MIN*100:.0f}%: {low_pages} — move/split .page boundaries and re-render'

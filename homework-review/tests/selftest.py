@@ -139,6 +139,44 @@ def main():
             check("crop_image.py produces crop",
                   cr.returncode == 0 and os.path.isfile(cropped), cr.stdout + cr.stderr)
 
+    print("== 6. HTML pre-flight linter regression checks ==")
+    with tempfile.TemporaryDirectory(prefix="hr_lint_") as td:
+        bad_html = os.path.join(td, "bad.html")
+        with open(bad_html, "w", encoding="utf-8") as f:
+            f.write("""<!DOCTYPE html><html><head><style>
+              table.grablab td { width: 30%; }
+            </style></head><body>
+            <div class="cover"><div class="pg-num">1 / 3</div></div>
+            <div class="page">
+              <h1>5. Your Turn (10 points)</h1>
+              <h2>Part B · First</h2>
+              <h2>Part B · Duplicate</h2>
+              <div class="q">
+                <p class="opts">Ⓐ one Ⓑ two Ⓒ three Ⓓ four</p>
+                <p class="wline-label">Ⓐ</p><p class="wline-label">Ⓒ</p><p class="wline-label">Ⓓ</p>
+              </div>
+              <table class="grab"><tr><td class="grablab">Who</td><td></td></tr></table>
+              <div class="pg-num">2 / 3</div>
+            </div>
+            <div class="page">
+              <h1>Answer Key</h1>
+              <table><tr><th>#</th><th>Pts</th><th>Answer</th></tr>
+                <tr><td>1</td><td>4</td><td>ok</td></tr></table>
+              <div class="tip">10 points in all. 8–10: great.</div>
+              <div class="pg-num">3 / 3</div>
+            </div>
+            </body></html>""")
+        lr = subprocess.run([sys.executable, os.path.join(SCRIPTS, "check_html.py"), bad_html],
+                            capture_output=True, text=True, timeout=30)
+        out_txt = lr.stdout + lr.stderr
+        check("check_html catches CSS mismatch, dup Part, MC spoiler, Pts mismatch",
+              lr.returncode == 1
+              and "CSS_SELECTOR_MISMATCH" in out_txt
+              and "DUPLICATE_PART_HEADING" in out_txt
+              and "MC_SPOILER" in out_txt
+              and "POINTS_MISMATCH" in out_txt,
+              out_txt[:400])
+
     fails = [n for n, ok, _, w in RESULTS if not ok and not w]
     warns = [n for n, ok, _, w in RESULTS if not ok and w]
     print(f"\n{len(RESULTS) - len(fails) - len(warns)}/{len(RESULTS)} checks passed"

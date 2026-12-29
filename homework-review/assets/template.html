@@ -157,6 +157,11 @@
   }
   .example .ex-title { font-weight: 900; color: #3f32d0; }
 
+  /* ── Two-column note-taking / graphic-organizer table (LA / Science) ── */
+  table.grab td { height: 9.5mm; padding: 4px 8px; }
+  table.grab td.grablab { background: #f3f4f5; font-weight: 700; width: 32%; vertical-align: middle; }
+  table.grab td.grabblank { border: 1.2px solid #9aa0a6; background: #ffffff; width: 68%; vertical-align: bottom; }
+
   /* ── Figures (inline SVG only — no external images) ── */
   figure { margin: 3mm 0; page-break-inside: avoid; text-align: center; }
   figure svg { width: 96%; height: auto; }
@@ -187,6 +192,7 @@
     Made from your graded homework pages · Month Year
   </div>
   <div class="footer"><span>REVIEW BOOK</span><span>SHORT MOTTO</span></div>
+  <div class="pg-num">1 / 8</div>
 </div>
 
 <!-- ═══════════ 1. HOW YOU DID ═══════════
@@ -210,6 +216,7 @@
     <tr><td class="c">…</td><td class="c">…</td><td class="c">…</td><td class="left">…</td></tr>
   </table>
   <p class="note">Problems and answers are copied from your graded homework pages. If a number here looks different from your paper, trust the paper.</p>
+  <div class="pg-num">2 / 8</div>
 </div>
 
 <!-- ═══════════ 2. THE BIG IDEA ═══════════
@@ -223,6 +230,7 @@
     <tr><td class="c">…</td><td class="left">…</td><td class="left">…</td></tr>
   </table>
   <div class="tip"><b>The Say-It-Out-Loud Test.</b> … (the chant / decision test)</div>
+  <div class="pg-num">3 / 8</div>
 </div>
 
 <!-- ═══════════ 3. FIXES (repeat one .fix per wrong question; 2–3 per page) ═══════════ -->
@@ -230,24 +238,26 @@
   <h1>3. Let's Fix Them, One by One</h1>
 
   <div class="fix">
-    <h2>Fix 1 · <span class="say">wrong → right</span></h2>
-    <div class="qbox"><p class="stem">The original problem, verbatim.</p></div>
-    <div class="label">[What happened?]</div>
-    <p>What the child actually did and where it slipped, in their terms. …</p>
-    <div class="label">[How to do it]</div>
-    <p>The correct method step by step (use .steps/.coladd for arithmetic):
-      <span class="coladd">&nbsp;&nbsp;2 0 0<br>+&nbsp;&nbsp;&nbsp;3 2<br>───────<br>&nbsp;&nbsp;2 3 2</span>
-      …ending "… = ANSWER. ✔"</p>
+    <h2>Question 1 · <span class="say">short plain-English takeaway</span></h2>
+    <div class="qbox"><p class="stem">1. The original problem, verbatim.</p></div>
+    <p><b>You wrote:</b> the child's verbatim answer.</p>
+    <p><b>Good job:</b> specific earned praise. <b>What to fix:</b> the exact slip in plain words.</p>
+    <div class="label">How to get full points</div>
+    <p>1. First short step (use .steps/.coladd for arithmetic):
+      <span class="coladd">&nbsp;&nbsp;2 0 0<br>+&nbsp;&nbsp;&nbsp;3 2<br>───────<br>&nbsp;&nbsp;2 3 2</span></p>
+    <div class="example"><span class="ex-title">A great answer:</span> Model answer that obeys every rule taught in this book. ✔</div>
   </div>
 
   <div class="fix">
-    <h2>Fix 2 · <span class="say">wrong → right</span></h2>
-    <div class="qbox"><p class="stem">…</p></div>
-    <div class="label">[What happened?]</div>
-    <p>…</p>
-    <div class="label">[How to do it]</div>
-    <p>… ✔</p>
+    <h2>Question 2 · <span class="say">short plain-English takeaway</span></h2>
+    <div class="qbox"><p class="stem">2. …</p></div>
+    <p><b>You wrote:</b> …</p>
+    <p><b>Good job:</b> … <b>What to fix:</b> …</p>
+    <div class="label">How to get full points</div>
+    <p>1. …</p>
+    <div class="example"><span class="ex-title">A great answer:</span> … ✔</div>
   </div>
+  <div class="pg-num">4 / 8</div>
 </div>
 
 <!-- ═══════════ 4. CHECKLIST / HABITS PAGE ═══════════
@@ -271,6 +281,7 @@
   <div class="q">
     <p class="stem">Quick items targeting only the weak step. …</p>
   </div>
+  <div class="pg-num">5 / 8</div>
 </div>
 
 <!-- ═══════════ 5. YOUR TURN — PRACTICE (Parts A–D) ═══════════
@@ -300,14 +311,15 @@
   <h2>Part C · Word Problems</h2>
   <div class="q">
     <p class="stem">4. Word problem text …?</p>
-    <p class="part">Answer sentence: <span class="blank" style="min-width:100mm"></span></p>
+    <div class="write-lines"><p class="wline-label">Answer:</p><div class="wline"></div><div class="wline"></div><div class="wline"></div></div>
   </div>
 
   <h2>Part D · Be the Teacher</h2>
   <div class="q">
     <p class="stem"><span class="star">★</span> 5. "Maya solved … = WRONG. Find her mistake and fix it."</p>
-    <p class="part">The mistake: <span class="blank" style="min-width:100mm"></span></p>
+    <div class="write-lines"><p class="wline-label">The mistake:</p><div class="wline"></div><div class="wline"></div><div class="wline"></div></div>
   </div>
+  <div class="pg-num">6 / 8</div>
 </div>
 
 <!-- ═══════════ PARENT PAGE (Chinese; keep to ONE page) ═══════════
@@ -326,6 +338,7 @@
   <p><b>2.</b> 练什么、怎么练。…</p>
   <p><b>3.</b> 需要注意什么。…</p>
   <p class="note">使用建议：先让孩子独立阅读并完成练习，再一起核对最后一页的答案。</p>
+  <div class="pg-num">7 / 8</div>
 </div>
 
 <!-- ═══════════ ANSWER KEY (ALWAYS THE LAST PAGE) ═══════════
@@ -341,6 +354,7 @@
   </table>
   <div class="tip" style="margin-top:3mm"><b>How did it go?</b> Top tier: named mastery! Mid: strong, reread X once.
   Lower: no problem — reread section N, redo the Fixes, try again tomorrow. You've got this!</div>
+  <div class="pg-num">8 / 8</div>
 </div>
 
 <!-- ═══════════ REFERENCE SNIPPET: inline SVG number line ═══════════

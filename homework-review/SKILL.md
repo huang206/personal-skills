@@ -23,9 +23,11 @@ The HTML→PDF template and scripts are bundled in this skill — no external pl
 
 ## Ground rules (read first)
 
-1. **Never trust vision arithmetic.** Every claimed answer (student's wrong value AND
-   the correct value) must be re-computed with a Python one-liner or script before it
-   enters the PDF. This applies to math, and to any checkable fact.
+1. **Never trust vision or prose arithmetic.** Every claimed answer (student's wrong
+   value AND the correct value) AND every booklet number (unit score, lost-point
+   subtotals per error pattern, stat-card counts vs. table/Fix counts, practice point
+   totals and rubric tiers) must be computed or verified in Python before it enters
+   the PDF. This applies to math, and to any checkable fact.
 2. **Vision models auto-correct wrong answers.** A first-pass transcription will often
    "read" what the student *should* have written instead of what they wrote. A second,
    anti-hallucination pass is MANDATORY. Read `references/image-analysis.md` before
@@ -163,7 +165,7 @@ Read `references/content-design.md` for full rules. In brief:
 3. **Plan the document** (structure is fixed, see template):
    - `1. How You Did` — praise + stats cards + error overview table
    - `2. The Big Idea` — the metaphor + a concept table
-   - `3+. Fixes` — one block per wrong question: `[What happened?]` + `[How to do it]`
+   - `3+. Fixes` — one block per wrong question: `You wrote` / `Good job + What to fix` / `How to get full points` + `A great answer: ... ✔`
    - `4/5. Checklist / habits` — a 3-step routine + "danger signs" table
    - `5/6. Your Turn` — practice in Parts A/B/C/D
    - `Parent summary (Chinese)` — error patterns + tutoring advice
@@ -195,21 +197,34 @@ place. Follow `references/layout-rules.md` for pagination, typography traps, and
   avoid` on `.q`, `.fix`, `.tip`, `.stats`, and `tr`.
 - Redraw every source figure as inline SVG (`references/figures.md`; fresh numbers
   for practice analogs, counts verified in Python).
+- **Pre-render content & consistency gate (mandatory before Phase 5):** run through
+  the audit checklist in `references/content-design.md` — (a) dogfood every rule you
+  teach (every model answer in Fixes and Answer Key must pass the booklet's own test,
+  e.g. quotation marks or `so`/`because`, and never re-use a detail an earlier item
+  crossed out), (b) no answer spoilers (neutral follow-up labels on MC items, never
+  bold the target word in practice) and clean peer names in Part D (never use the
+  real child's name; N stated students = N distinct names), (c) verify all counts and
+  parent-page cross-references (pattern deductions sum to total lost points; stat
+  cards match table/Fix counts; parent-page question numbers and open-ended grading
+  notes match the finalized practice set).
 
 ### Phase 5 — Render & QA loop
 
-One command does fonts→render→check (Windows: `python`, macOS/Linux: `python3`;
-substitute `<skill-dir>` with the literal path to this skill):
+One command does HTML-lint→fonts→render→PDF-QA (Windows: `python`, macOS/Linux:
+`python3`; substitute `<skill-dir>` with the literal path to this skill):
 
 ```bash
 python3 <skill-dir>/scripts/make_pdf.py <work-dir>/booklet.html --output <work-dir>/booklet.pdf
 ```
 
-`make_pdf.py` embeds local Noto Sans SC fonts in a temp copy, renders via Playwright
-(or Chromium fallback), and runs the QA gate (details in `references/layout-rules.md`).
-Fix blank (`<5%`) or low-fill (`<40%`) pages by adjusting `.page` boundaries and
-re-running. Both the span-level CJK font check AND `PRINT: printable PDF OK` MUST pass
-before delivery.
+`make_pdf.py` runs static HTML pre-flight checks (`scripts/check_html.py`: dead CSS
+tag.class selectors, `.pg-num` sequence, duplicate `Part A–D` headings, MC label
+spoilers, Answer Key `Pts` sum vs. rubric, color emoji), embeds local Noto Sans SC
+fonts in a temp copy, renders via Playwright (or Chromium fallback), and runs the PDF
+QA gate (`scripts/check_pdf.py`: footer-excluded page fill, exact page count match,
+CJK font embedding, printability). Fix any HTML, blank (`<5%`), or low-fill (`<40%`)
+failure and re-run. All three gates (`check_html`, span-level CJK font check, and
+`PRINT: printable PDF OK`) MUST pass before delivery.
 
 First use on a machine: `python3 <skill-dir>/scripts/setup_env.py`.
 
@@ -217,10 +232,11 @@ First use on a machine: `python3 <skill-dir>/scripts/setup_env.py`.
 PNGs with `python3 <skill-dir>/scripts/check_pdf.py <work-dir>/booklet.pdf --pngs <work-dir>/previews`.
 When isolated image-capable subagents are available (`opencode`: `task`, `agy`:
 `invoke_subagent`), pass **ONLY absolute PNG paths** and a short checklist (layout
-collisions, page numbers `N / Total`, clipped SVGs, writing-line spacing) with no
-drafting rationale for a fresh-eyes visual pass/fail; otherwise inspect the PNGs
-directly with `read` / `read_file`. For shorter booklets without SVG figures, this
-visual check is optional.
+collisions, blank table/writing-cell usability and visible borders, answer spoilers,
+part-heading sequence, page numbers `N / Total`, clipped SVGs, writing-line spacing)
+with no drafting rationale for a fresh-eyes visual pass/fail; otherwise inspect the
+PNGs directly with `read` / `read_file`. For shorter booklets without SVG figures,
+this visual check is optional.
 
 ### Phase 6 — Deliver, archive & remember
 
@@ -264,7 +280,8 @@ offer the targeted variant worksheet for whatever was missed.
 | `scripts/setup_env.py` | First-use setup: downloads fonts to `assets/fonts/`, checks Python deps + browser, per-OS hints. Cross-platform. |
 | `scripts/convert_images.py` | HEIC/JPG/PNG → normalized JPG via Pillow+pillow-heif (EXIF-aware, collision-safe). |
 | `scripts/crop_image.py` | Full-resolution normalized-box cropper for Pass 3 inspection (EXIF-aware, HEIC-capable). |
-| `scripts/make_pdf.py` | One-command build: embed fonts (temp copy) → render (Node/playwright, fallback browser) → QA. |
+| `scripts/make_pdf.py` | One-command build: HTML lint → embed fonts (temp copy) → render (Node/playwright, fallback browser) → PDF QA. |
+| `scripts/check_html.py` | Static HTML pre-flight QA: CSS tag.class mismatches, `.pg-num` sequence, duplicate `Part` headings, MC spoilers, Answer Key `Pts` sum, color emoji. |
 | `scripts/render_pdf.js` | Playwright renderer (resolves global/nested `@playwright/mcp` + `/opt/playwright` or system browsers). |
 | `scripts/render_browser.py` | Headless-browser fallback renderer (Chrome/Edge/Chromium or `/opt/playwright`, `/opt/puppeteer` shell). |
 | `scripts/check_pdf.py` | PDF QA (`pymupdf` or `pypdf`+`pdftoppm` fallback): blank/low-fill gate, text sanity, span-level CJK font gate. |

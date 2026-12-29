@@ -72,6 +72,10 @@ decoration.
 7. **HTML-escape `<` and `>`.** In comparison/inequality problems (e.g. `a < b`),
    always write `&lt;` and `&gt;` in HTML prose; an unescaped `<` followed by a letter
    is parsed as an HTML tag and silently dropped.
+8. **Two-column note-taking tables (`.grab`):** Use the template's built-in
+   `table.grab` (`<td class="left grablab">` + `<td class="grabblank">`). Never
+   invent ad-hoc selectors like `table.grablab td` (which silently fail to match
+   `<td class="grablab">` and collapse the writing column to an unusable sliver).
 
 ## Render & QA loop
 
@@ -82,18 +86,26 @@ with the literal path to this skill, no shell `$VAR` expansion):
 python3 <skill-dir>/scripts/make_pdf.py booklet.html --output booklet.pdf
 ```
 
-`make_pdf.py` embeds fonts into a temp render copy (never leaving `.render.html` behind on
-failure unless `--keep-render-html` is passed), renders via Node+playwright (falling back
-to Chrome/Edge/Chromium/headless-shell), then runs the QA gate (`pymupdf` primary, or
-`pypdf` + `pdftoppm` fallback).
+`make_pdf.py` runs `check_html.py` (pre-flight HTML/CSS/content lint), embeds fonts
+into a temp render copy (never leaving `.render.html` behind on failure unless
+`--keep-render-html` is passed), renders via Node+playwright (falling back to
+Chrome/Edge/Chromium/headless-shell), then runs `check_pdf.py` (`pymupdf` primary, or
+`pypdf` + `pdftoppm` fallback). Note: `check_pdf.py` excludes the bottom 5% `.pg-num`
+footer strip when measuring page fill so page numbers cannot mask blank or spill pages.
 
-Interpret `check_pdf.py`:
+Interpret `check_html.py` and `check_pdf.py`:
 
 | Output | Meaning | Fix |
 |---|---|---|
+| `CSS_SELECTOR_MISMATCH` | a `tag.cls` CSS rule targets a tag that never carries `cls` (e.g. `table.grablab` when `grablab` is on `<td>`) | fix the selector (`table.grab td.grablab`) so writing cells render with proper width and borders |
+| `PG_NUM_FAIL` | missing or misnumbered `<div class="pg-num">N / Total</div>` | add/renumber `.pg-num` on every `.cover` and `.page` |
+| `DUPLICATE_PART_HEADING` | same `Part X` appears twice without `(continued)` | renumber parts uniquely or append `(continued)` |
+| `MC_SPOILER` | follow-up labels list N-1 of N choices, giving away the omitted right option | switch to neutral labels (`Wrong #1 (letter ___):`) |
+| `POINTS_MISMATCH` | Answer Key `Pts` sum disagrees with practice header or rubric top tier | recompute in Python and align all three |
+| `EMOJI_FAIL` | color emoji present in HTML body | replace with plain-text symbols (`★`, `✔`, `✗`) |
+| `PAGE_COUNT_FAIL` | rendered PDF page count differs from HTML `.cover`/`.page` count | content overflowed onto a spill page; rebalance `.page` boundaries |
 | `FILL FAIL` / `page N: fill NN%` < 40 | spill page or overstuffed section | move `.page` boundary; merge or split sections (`--allow-low-fill` only for placeholder templates) |
 | `BLANK FAIL` (< 5%) | trailing empty `.page` or stray break | check last `.page` has content; remove stray breaks |
-| page count > expected | something overflowed | find the page pair (full page + tiny page) and rebalance |
 | `FONT FAIL: simple-font CJK` | CJK text span carried by non-composite / non-embedded font | run `setup_env.py` (downloads fonts), rebuild via `make_pdf.py`; never ship a PDF failing this |
 | `PRINT FAIL` | printer/RIP hazard (PostScript `pdftops` error, unembedded font, mixed page sizes, corrupt image stream, MuPDF syntax warning, or print-locked PDF) | fix the reported font/image/page-size issue and re-render; never ship a PDF failing `PRINT FAIL` |
 | text extraction empty | raster-only PDF (screenshot pipeline used by mistake) | re-render via the bundled scripts |

@@ -104,6 +104,22 @@ def main():
     out = os.path.abspath(out or os.path.splitext(src)[0] + ".pdf")
     os.makedirs(os.path.dirname(out), exist_ok=True)
 
+    # 0) HTML pre-flight QA
+    html_qa_cmd = [sys.executable, os.path.join(SCRIPTS, "check_html.py"), src]
+    if allow_low_fill:
+        html_qa_cmd.append("--allow-placeholders")
+    hq = run(html_qa_cmd)
+    if hq.stdout.strip():
+        print(hq.stdout.strip())
+    if hq.returncode != 0:
+        if hq.stderr.strip():
+            print(hq.stderr.strip())
+        return hq.returncode
+
+    exp_r = run([sys.executable, os.path.join(SCRIPTS, "check_html.py"), src,
+                 "--print-expected-pages"])
+    expected_pages = exp_r.stdout.strip() if exp_r.returncode == 0 and exp_r.stdout.strip().isdigit() else None
+
     # 1) fonts
     css, n_static = build_font_css()
     if css:
@@ -149,6 +165,8 @@ def main():
     qa_cmd = [sys.executable, os.path.join(SCRIPTS, "check_pdf.py"), out]
     if allow_low_fill:
         qa_cmd.append("--allow-low-fill")
+    if expected_pages:
+        qa_cmd.extend(["--expected-pages", expected_pages])
     r = run(qa_cmd)
     print(r.stdout.strip())
     if r.returncode == 2:
