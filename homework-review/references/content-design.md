@@ -12,8 +12,13 @@ Chinese page for the parent. Every design decision below follows from that.
 - Never harsh. Errors are traps, sneaky questions, or slipped steps — not failures.
   Good phrases: "Sneaky!", "That makes sense — but it's a trap!", "The 3 tens
   vanished", "the newborn hundred".
-- Vocabulary at the child's grade level. Short sentences. Say rules out loud as
-  chants: "Keep… Look… Change!", "the open mouth eats the bigger number".
+- **Grade 3–4 plain-language readability (mandatory):** Write so an 8–10 year old
+  understands every explanation at first glance. Keep sentences short (8–14 words),
+  put one idea per bullet or step, and use concrete everyday words ("Tell what you
+  see", "Copy the exact word", "Give a fact from the text"). Never use adult/literary
+  jargon ("real function sentence", "umbrella concept") or stack multiple metaphors
+  (e.g., mixing restaurant/menu + kitchen/ingredients + umbrella). Say rules out loud
+  as short chants: "Keep… Look… Change!", "the open mouth eats the bigger number".
 - Close every section with forward motion: "Fix these five, and the next test is
   yours!" / "You've got this!"
 - **No color emoji:** Keep generated HTML/PDFs free of color emoji; use plain-text
@@ -46,18 +51,25 @@ One image carries the concept. Field-tested winners:
 The metaphor appears in section 2, is reused in every Fix, and returns in the
 checklist page. One metaphor per booklet.
 
-## Fix block anatomy (one per wrong question)
+## Fix block anatomy (one per wrong question, strictly in test order)
 
 ```
-h2:  Fix N · <span class="say">wrong → right</span>   (e.g. "4 × 58: 202 → 232")
+h2:  Question N · <span class="say">short plain-English takeaway</span>
 .qbox: the original problem, verbatim
-[What happened?]  — what the child actually did, where it slipped, in their terms
-[How to do it]    — the correct method step by step, ending "…= ANSWER. ✔"
+You wrote: the child's verbatim answer
+Good job + What to fix: 1–2 short, concrete lines (praise first, then the exact fix)
+How to get full points / A great answer: 1–3 short steps + model answer ending "✔"
 ```
 
 Rules:
+- **Strict original question order (mandatory):** Order both the `How You Did` error
+  overview table and all Fix blocks strictly in ascending question order from the
+  source worksheet/test (e.g., Q1 → Q4 → Q8 → Q11 → … → Q30). Never scramble
+  questions by skill group — a child reading alongside their test paper should flip
+  forward page by page, never back and forth.
 - 2–3 Fix blocks per page (each block is atomic; never split one across pages).
-- Every Fix must reference the metaphor at least once.
+- Keep explanations plain and direct; reuse the single central metaphor only where it
+  genuinely clarifies (never force clever wording that slows a 3rd/4th grader down).
 - For arithmetic: show the vertical/step layout (`.steps`, `.coladd` classes) rather
   than describing it in prose. For grammar: show the corrected sentence in bold.
 - **If the original problem carried a figure, redraw it** right under the `.qbox`

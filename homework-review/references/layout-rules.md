@@ -7,8 +7,13 @@ loop that produced clean output on every field-tested booklet.
 ## Page model
 
 - `@page { size: A4; margin: 0 }` — real margins come from `.page` padding
-  (13mm 16mm 14mm). The cover is its own fixed-height flex box (296mm — 1mm short
-  of the sheet, so it never spills a blank page).
+  (13mm 16mm 18mm, leaving room at the bottom for the page number). The cover is its
+  own fixed-height flex box (296mm — 1mm short of the sheet, so it never spills a
+  blank page), and `.page` uses `position: relative; min-height: 295mm;`.
+- **Page numbers on every page (mandatory):** Every `.cover` and `.page` must end
+  with `<div class="pg-num">N / Total</div>` (centered at `bottom: 7mm`) so every
+  printed page — cover, explanations, practice, parent page, and answer key — is
+  numbered.
 - One `<div class="page">` ≈ one printed page. `page-break-after: always` on every
   `.page` except the last (CSS handles the last one automatically).
 - You choose what goes in each `.page`. Chrome will overflow extra content to a new
@@ -39,8 +44,9 @@ decoration.
    deliberately. (Note: `check_pdf.py` does not flag line-start dashes automatically; check
    visually or in HTML.)
 2. **Fixed heights / absolute positioning.** The cover uses flex + `margin-top:auto`
-   for its footer. Never `position:absolute` for print layout — headless Chrome
-   print pipelines reflow it unpredictably.
+   for its footer. Never use `position:absolute` for body content in print layout —
+   the only sanctioned `position:absolute` element is `.pg-num` anchored at
+   `bottom: 7mm` inside each `.cover` / `.page`.
 3. **Options on one line** joined with `&nbsp;&nbsp;&nbsp;`; 4 options of similar
    width can use `.opts.two-col` (CSS multi-column).
 4. **Answer blanks**: `<span class="blank"></span>` (dashed underline), widen via

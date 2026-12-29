@@ -32,16 +32,26 @@ The HTML→PDF template and scripts are bundled in this skill — no external pl
    Phase 2 — it contains the prompt templates that find the real errors.
 3. **Answers on the last page, always.** Parents print these. The answer key must be
    its own final page, never sharing a page with questions.
-4. **Tone:** written TO the child ("you"), encouraging, grade-appropriate vocabulary,
-   celebrate what went right before fixing what went wrong. The parent summary page
-   (Chinese) sits just before the answer key. Keep generated HTML/PDFs free of color
-   emoji (use plain-text symbols `★`, `✔`, `✗` and CSS badges).
-5. **Memory records, never intervenes.** Every session reads and updates the
+4. **Tone & Grade 3–4 readability:** written TO the child ("you"), encouraging,
+   celebrate what went right before fixing what went wrong. Write so a Grade 3–4 child
+   (age 8–10) understands every explanation at first glance: short sentences (8–14
+   words), one idea per bullet or step, plain concrete wording, and NO adult jargon or
+   stacked metaphors. The parent summary page (Chinese) sits just before the answer
+   key. Keep generated HTML/PDFs free of color emoji (use plain-text symbols `★`, `✔`,
+   `✗` and CSS badges).
+5. **Original question order:** Order both the `How You Did` error overview table and
+   all `Fix` explanations strictly in the source worksheet/test's original question
+   order (e.g., Q1 → Q4 → Q8 → … → Q30) so the child can follow along with their test
+   paper without flipping back and forth.
+6. **Page numbers on every page:** Every page in the PDF (cover, explanations,
+   checklist, practice, parent page, answer key) MUST have a visible page number
+   (`N / Total`) centered at the bottom via `<div class="pg-num">N / Total</div>`.
+7. **Memory records, never intervenes.** Every session reads and updates the
    learning-profile memory file (`references/memory-protocol.md` has the format),
    but the memory must NEVER change booklet content on its own: do not add review
    items, trend notes, or any historical material unless the user explicitly asks
    for review/history.
-6. **Figures follow the source.** When an original problem carries a figure (coin
+8. **Figures follow the source.** When an original problem carries a figure (coin
    array, jump number line, area model, comparison bars), the booklet redraws it:
    in the Fix for that problem AND in its practice analogs (fresh numbers, fresh
    figure of the same family). Quoting a pictured problem as text alone quietly
@@ -182,7 +192,8 @@ sections in place. Rules that keep the layout clean are in `references/layout-ru
 the ones that bite most often:
 
 - Each `<div class="page">` holds ~one page of content; don't overstuff (fill target
-  40–100% per page).
+  40–100% per page). Include `<div class="pg-num">N / Total</div>` at the bottom of
+  every `.cover` and `.page` so every printed page is numbered.
 - No em-dash (—) at a line start: prefer colons/commas mid-sentence.
 - HTML-escape math inequalities (`a &lt; b`, `&gt;`), and keep `page-break-inside: avoid`
   on `.q`, `.fix`, `.tip`, `.stats`, `tr` (already in CSS).
