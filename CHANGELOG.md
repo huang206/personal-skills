@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### design-principles, project-goals, empirical-research
+
+- 新增 3 个原创自研工程决策元技能（MIT），思路受 `@poteto` 三元技能框架启发，并融合社区实现的关键机制（未照搬原文）：
+  - `design-principles`：4 模式（挖掘起草、决策应用、防泄题盲测校准 eval、人类审批修订），默认维护 `docs/PRINCIPLES.md`（根目录已有时就地复用），附 `scripts/check_principles.py` 与 `tests/selftest.py`。
+  - `project-goals`：3 模式（定义、复测、变更前后对照），默认维护 `docs/GOALS.md`（根目录已有时就地复用），强制指标/命令/带日期基线/目标/护栏及子系统 `Serves:` 溯源，附 `scripts/check_goals.py` 与 `tests/selftest.py`。
+  - `empirical-research`：6 步闭环（可证伪命题、原则与目标桌面核查、预登记阈值、6 级最低成本证伪、强制反向挑战、唯一裁决落盘），维护 `docs/research/YYYY-MM-DD-<slug>.md`，附 `scripts/check_research.py` 与 `tests/selftest.py`。
+- 扩展 `scripts/validate_skills.py`，对新增 3 个技能同步启用零 emoji 与零装饰符号检查。
+- 更新根目录 `README.md` 技能目录（共 32 个可移植技能）、校验说明与许可来源说明。
+
 ### postgres-review
 
 - Added a self-authored `postgres-review` skill distilled from `timescale/pg-aiguide` (commit `1aef6e4`, Apache-2.0: `design-postgres-tables`, `postgres-database-migration`, `schema-exploration`) and `supabase/agent-skills` (commit `c9be0e9`, MIT: `supabase-postgres-best-practices` rule files), with both upstream notices kept in `postgres-review/NOTICE`.

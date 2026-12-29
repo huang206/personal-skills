@@ -9,7 +9,7 @@ Checks per <skill>/SKILL.md:
   3. Local markdown link targets ([text](path)) outside code blocks/inline code
      resolve on disk.
   4. All Python scripts compile cleanly; authored skills contain zero color emoji
-     (and tech-writing contains zero dingbat symbols).
+     (and tech-writing plus the elemental decision skills contain zero dingbat symbols).
 """
 
 from __future__ import annotations
@@ -28,6 +28,12 @@ FENCE_RE = re.compile(r"^\s*(```|~~~)")
 ABS_PATH_RE = re.compile(r"(?:/home/(?!agent\b)[a-zA-Z0-9._-]+|/workspace/|/Users/[a-zA-Z0-9._-]+)")
 COLOR_EMOJI_RE = re.compile("[\U0001F000-\U0001FAFF\uFE0F\u200D]")
 ANY_SYMBOL_RE = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]")
+STRICT_PLAIN_TEXT_SKILLS = {
+    "tech-writing",
+    "design-principles",
+    "project-goals",
+    "empirical-research",
+}
 
 
 def parse_frontmatter(text: str):
@@ -88,7 +94,7 @@ def main() -> int:
             if not (sdir / target).exists():
                 errors.append(f"{sfile.relative_to(REPO_ROOT)}: broken link '{raw_target}'")
 
-        if sdir.name == "tech-writing":
+        if sdir.name in STRICT_PLAIN_TEXT_SKILLS:
             for md in sdir.rglob("*.md"):
                 if ANY_SYMBOL_RE.search(md.read_text(encoding="utf-8")):
                     errors.append(f"{md.relative_to(REPO_ROOT)}: contains emoji/symbol")
